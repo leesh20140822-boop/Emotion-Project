@@ -154,8 +154,8 @@ a.again { text-decoration: none; display: inline-block; }
       <button type="button" class="pill" data-s="24">粗</button>
     </span>
     <label class="steady">防抖
-      <input type="range" id="steady" min="0" max="4" step="1" value="3" aria-label="防抖強度">
-      <span id="steadyText">強</span>
+      <input type="range" id="steady" min="0" max="4" step="1" value="0" aria-label="防抖強度">
+      <span id="steadyText">關</span>
     </label>
   </div>
   <button type="button" class="next" id="next" disabled>畫好了，下一步 →</button>
@@ -234,7 +234,7 @@ ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 const COLORS = ['#2a2420', '#d6453d', '#f08fae', '#e07a1f', '#f2b84b', '#2f9a5a', '#1f8f99', '#2f6fd0', '#7b4bc4', '#8a5a3c'];
 const STEADY = [0, 14, 26, 40, 58];     // lazy-brush radius in canvas px
 const STEADY_TEXT = ['關', '弱', '中', '強', '超強'];
-const tool = { color: COLORS[0], size: 12, erase: false, steady: STEADY[3] };
+const tool = { color: COLORS[0], size: 12, erase: false, steady: STEADY[0] };
 let drawn = false;
 
 const colorBox = $('colors');

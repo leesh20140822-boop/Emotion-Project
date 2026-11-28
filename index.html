@@ -160,22 +160,47 @@ body.hide-names .m .name { display: none; }
   font-size: 11px; font-weight: 700; background: var(--ink); color: var(--paper);
   border-radius: 6px; padding: 1px 6px;
 }
+/* speech bubbles live in a screen-space layer above everything, pinned next to their monster
+   and kept inside the free area between the title bar and the toolbar, so nothing can cover them */
+#bubbles { position: fixed; inset: 0; z-index: 7; pointer-events: none; overflow: hidden; }
 .bubble {
-  position: absolute; z-index: 4; pointer-events: none;
-  font-family: var(--font-display); font-weight: 900; font-size: clamp(18px, 1.3vw, 34px);
-  background: var(--chip); border: 2.5px solid var(--line); border-radius: 14px;
-  padding: 4px 12px; white-space: nowrap; color: var(--ink);
-  animation: pop 1.6s ease forwards;
+  position: absolute; left: 0; top: 0;
+  font-family: var(--font-display); font-weight: 700; font-size: clamp(13px, 0.85vw, 24px);
+  background: var(--chip); border: 2px solid var(--line); border-radius: 12px;
+  padding: 3px 10px; white-space: nowrap; color: var(--ink);
+  box-shadow: 2px 2px 0 var(--line);
+  opacity: 0; transition: opacity .3s cubic-bezier(0.4, 0, 0.6, 1);
+  max-width: 60vw; overflow: hidden; text-overflow: ellipsis;
 }
-@keyframes pop {
-  0% { opacity: 0; transform: translate(-50%, 6px) scale(.6); }
-  12% { opacity: 1; transform: translate(-50%, 0) scale(1.05); }
-  20% { transform: translate(-50%, 0) scale(1); }
-  80% { opacity: 1; }
-  100% { opacity: 0; transform: translate(-50%, -10px); }
+.bubble.show { opacity: 1; }
+.bubble::after {
+  content: ""; position: absolute; left: var(--tail, 50%); width: 10px; height: 10px;
+  background: var(--chip); border: 2px solid var(--line); border-top: 0; border-left: 0;
+  transform: translateX(-50%) rotate(45deg); bottom: -7px;
 }
+.bubble.below::after { bottom: auto; top: -7px; transform: translateX(-50%) rotate(-135deg); }
+/* relax props: a clear object for each way of relaxing */
+.m .prop {
+  position: absolute; pointer-events: none; line-height: 1; z-index: 2;
+  opacity: 0; transition: opacity .4s cubic-bezier(0.4, 0, 0.6, 1);
+  filter: drop-shadow(0 2px 1px rgba(70,50,25,.35));
+}
+.m.relaxed .prop { opacity: 1; }
+.m .prop.k0 { left: 50%; top: -14%; transform: translateX(-50%); }   /* 🎧 on the head */
+.m .prop.k2 { left: 78%; top: 38%; transform-origin: 30% 70%; }      /* 🍪 held at the side */
+.m .prop.k3 { left: 70%; top: -26%; }                                /* 💤 above the head */
+.crumb {
+  position: absolute; z-index: 99998; pointer-events: none; width: 6px; height: 6px; border-radius: 2px;
+  background: #b7793b; animation: crumb .9s cubic-bezier(0.5, 0, 0.9, 0.6) forwards;
+}
+@keyframes crumb { to { opacity: 0; transform: translate(var(--dx), 46px) rotate(160deg); } }
+.print {
+  position: absolute; z-index: 0; pointer-events: none; font-size: clamp(11px, 0.75vw, 22px); line-height: 1;
+  opacity: .5; filter: grayscale(1) sepia(.6); animation: print 2.4s ease-out forwards;
+}
+@keyframes print { to { opacity: 0; } }
 .heart {
-  position: absolute; z-index: 3; pointer-events: none;
+  position: absolute; z-index: 99999; pointer-events: none;
   color: var(--heart); font-size: clamp(22px, 1.5vw, 40px); line-height: 1;
   animation: rise 1.3s ease-out forwards;
 }
@@ -231,11 +256,12 @@ body.hide-names .m .name { display: none; }
   .title p { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .heart, .bubble { animation-duration: .01s; }
+  .heart, .crumb, .print { animation-duration: .01s; }
 }
 </style>
 
 <div id="stage" aria-label="怪獸活動區"><div id="world"><canvas id="map" aria-hidden="true"></canvas></div></div>
+<div id="bubbles" aria-live="polite"></div>
 
 <div class="top">
   <div class="title">
@@ -662,7 +688,8 @@ body.hide-names .m .name { display: none; }
   // panic (Q4)：0 發脾氣 1 坐不住 2 好累 3 想不停；relaxKind (Q6)：0 聽歌 1 走走 2 吃東西 3 睡覺
   const PANIC_SPEED = [1.2, 1.9, 0.45, 1.1];
   const RELAX_SPEED = [0, 0.45, 0, 0];
-  const RELAX_LINE = ['戴上耳機聽歌 ♪', '出去走走、吹吹風', '吃點喜歡的東西', '閉上眼睛睡一下'];
+  const RELAX_LINE = ['聽歌中 ♪', '散步中', '吃點心中', '睡一下 zZ'];
+  const RELAX_PROP = ['🎧', '', '🍪', '💤'];
   const RELAX_MS = 12000;
   const hashNum = (t) => { let h = 7; for (const ch of String(t)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h; };
   function relaxFromText(t) {
@@ -688,10 +715,16 @@ body.hide-names .m .name { display: none; }
   }
   function startRelax(m) {
     m.relaxing = true;
-    m.relaxUntil = performance.now() + RELAX_MS;
+    m.relaxStart = performance.now();
+    m.relaxUntil = m.relaxStart + RELAX_MS;
+    m.bites = 0; m.lastBite = -1; m.printAt = 0;
+    m.prop.className = 'prop k' + m.relaxKind;
+    m.prop.textContent = RELAX_PROP[m.relaxKind];
+    m.prop.style.fontSize = Math.round(m.w * [0.42, 0, 0.42, 0.34][m.relaxKind]) + 'px';
+    if (m.relaxKind === 2) m.prop.style.transform = 'scale(1)';
     m.el.classList.add('relaxed');
     m.jumpT = 0.0001;
-    bubble(m, (m.name ? m.name + '：' : '') + RELAX_LINE[m.relaxKind]);
+    bubble(m, (m.name ? m.name + ' ' : '') + RELAX_LINE[m.relaxKind]);
   }
 
   function makeMonster({ src, name, weak = '', sample = false, original = null, docId = null, panic = -1, relaxKind = -1 }) {
@@ -703,16 +736,17 @@ body.hide-names .m .name { display: none; }
     el.className = 'm';
     el.tabIndex = 0;
     el.setAttribute('role', 'button');
-    el.innerHTML = '<span class="shadow"></span><span class="body"><img alt=""></span><span class="name"></span>';
+    el.innerHTML = '<span class="shadow"></span><span class="body"><img alt=""><span class="prop"></span></span><span class="name"></span>';
     const img = el.querySelector('img');
     const bodyEl = el.querySelector('.body');
+    const prop = el.querySelector('.prop');
     img.src = src;
     el.querySelector('.name').textContent = name || '';
     el.setAttribute('aria-label', (name || '怪獸') + '，按一下陪牠放鬆');
     world.appendChild(el);
 
     const m = {
-      el, img, bodyEl, name, weak, sample, original, docId, hiddenByHost: false,
+      el, img, bodyEl, prop, name, weak, sample, original, docId, hiddenByHost: false,
       x: rand(40, Math.max(60, W() - 200)),
       y: rand(topPad(), Math.max(topPad() + 10, H() - botPad() - 160)),
       vx: rand(-1, 1), vy: rand(-0.6, 0.6),
@@ -808,14 +842,91 @@ body.hide-names .m .name { display: none; }
     }
   }
 
+  // one bubble per monster, drawn in a fixed screen layer and re-placed every frame
+  const bubbleLayer = document.getElementById('bubbles');
+  const bubbles = new Map();
+  const BUBBLE_MS = 2800;
   function bubble(m, text) {
-    const b = document.createElement('div');
-    b.className = 'bubble';
-    b.textContent = text;
-    b.style.left = (m.x + m.w / 2) + 'px';
-    b.style.top = Math.max(8, m.y + m.h * (1 - m.scale) - 46) + 'px';
-    world.appendChild(b);
-    setTimeout(() => b.remove(), 1700);
+    let b = bubbles.get(m);
+    if (!b) {
+      const el = document.createElement('div');
+      el.className = 'bubble';
+      bubbleLayer.appendChild(el);
+      b = { el, until: 0 };
+      bubbles.set(m, b);
+      requestAnimationFrame(() => el.classList.add('show'));
+    }
+    b.el.textContent = text;
+    b.until = performance.now() + BUBBLE_MS;
+    b.el.classList.add('show');
+    placeBubble(m, b);
+  }
+  function freeArea() {
+    const vw = innerWidth, vh = innerHeight;
+    let top = 8, bottom = vh - 8;
+    const t = document.querySelector('.top .title');
+    const bar = document.querySelector('.bar');
+    if (t) top = Math.max(top, t.getBoundingClientRect().bottom + 8);
+    if (bar && bar.offsetParent !== null) bottom = Math.min(bottom, bar.getBoundingClientRect().top - 8);
+    const chip = document.getElementById('qrChip');
+    const chipR = chip && !chip.hidden ? chip.getBoundingClientRect() : null;
+    return { left: 8, right: vw - 8, top, bottom, chipR };
+  }
+  let area = null, areaAt = 0;
+  function placeBubble(m, b) {
+    const r = m.bodyEl.getBoundingClientRect();
+    if (!r.width) return;
+    const now = performance.now();
+    if (!area || now - areaAt > 500) { area = freeArea(); areaAt = now; }
+    const A = area;
+    const bw = b.el.offsetWidth, bh = b.el.offsetHeight;
+    const cx = r.left + r.width / 2;
+    // above the head; if that hits the title area, go under the feet
+    let below = false;
+    let y = r.top - bh - 12;
+    if (y < A.top) { y = r.bottom + 12; below = true; }
+    y = Math.min(Math.max(y, A.top), A.bottom - bh);
+    let x = cx - bw / 2;
+    x = Math.min(Math.max(x, A.left), A.right - bw);
+    // keep clear of the QR code card
+    if (A.chipR && x + bw > A.chipR.left - 6 && y < A.chipR.bottom + 6 && y + bh > A.chipR.top - 6) {
+      x = Math.max(A.left, A.chipR.left - 6 - bw);
+    }
+    const offscreen = r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth;
+    b.el.style.visibility = offscreen ? 'hidden' : '';
+    b.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    b.el.classList.toggle('below', below);
+    const tail = Math.min(bw - 12, Math.max(12, cx - x));
+    b.el.style.setProperty('--tail', tail + 'px');
+  }
+  function updateBubbles(now) {
+    for (const [m, b] of bubbles) {
+      if (!m.el.isConnected || now > b.until + 350) { b.el.remove(); bubbles.delete(m); continue; }
+      if (now > b.until) { b.el.classList.remove('show'); continue; }
+      placeBubble(m, b);
+    }
+  }
+  function crumbs(m, n) {
+    const r = { x: m.x + m.w * (m.flip > 0 ? 0.8 : 0.2), y: m.y + m.h * 0.55 };
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('span');
+      c.className = 'crumb';
+      c.style.left = (r.x + rand(-8, 8)) + 'px';
+      c.style.top = (r.y + rand(-4, 4)) + 'px';
+      c.style.setProperty('--dx', rand(-18, 18) + 'px');
+      world.appendChild(c);
+      setTimeout(() => c.remove(), 950);
+    }
+  }
+  function footprint(m) {
+    const p = document.createElement('span');
+    p.className = 'print';
+    p.textContent = '👣';
+    p.style.left = (m.x + m.w * (m.flip > 0 ? 0.15 : 0.65)) + 'px';
+    p.style.top = (m.y + m.h - 6) + 'px';
+    p.style.transform = `scaleX(${m.flip})`;
+    world.appendChild(p);
+    setTimeout(() => p.remove(), 2500);
   }
 
   function relax() {
@@ -1006,6 +1117,7 @@ body.hide-names .m .name { display: none; }
       if (m.relaxing && now > m.relaxUntil) {
         m.relaxing = false; m.el.classList.remove('relaxed');
         m.wiggleT = 0.0001; bubble(m, '又開始緊張了…');
+        setTimeout(() => { if (!m.relaxing) { m.prop.style.transform = ''; } }, 450);
       }
       m.calm += ((m.relaxing ? 1 : 0) - m.calm) * Math.min(1, dt * 2.5);
       const moving = now > m.pause;
@@ -1044,13 +1156,49 @@ body.hide-names .m .name { display: none; }
       if (!reduced) {
         if (m.relaxing) {
           const k = m.relaxKind;
-          if (k === 0) rot = Math.sin(now / 280) * 11;                     // 聽歌：左右搖擺
-          if (k === 1) rot = Math.sin(now / 400) * 4;                      // 走走：慢慢晃
-          if (k === 2) { sy *= 1 - 0.07 * Math.abs(Math.sin(now / 140)); } // 吃東西：嚼嚼
-          if (k === 3) { rot = 16 * m.calm; lift = 0; sy *= 0.94; }        // 睡覺：歪頭睡著
-          if (now > m.fxAt) {
-            m.fxAt = now + [700, 1100, 800, 1300][k];
-            emit(m, [['♪', '♫'][Math.random() < 0.5 ? 0 : 1], '🍃', '♥', 'Z'][k], k === 2 ? 'love' : 'calm');
+          const t = now - (m.relaxStart || now);
+          const ease = (u) => u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u);          // slow in, slow out
+          if (k === 0) {
+            // 聽歌：跟著拍子左右搖，每一拍輕輕往下點頭（擠壓），再彈回來
+            const beat = t / 600;
+            rot = Math.sin(beat * Math.PI) * 9;
+            const hit = 1 - Math.min(1, (beat % 1) / 0.35);
+            sy *= 1 - 0.06 * hit; sx *= 1 + 0.04 * hit;
+            lift = (1 - hit) * mh * 0.03;
+          }
+          if (k === 1) {
+            // 散步：一步一步慢慢走，左右換腳，留下腳印
+            const step = t / 520;
+            rot = Math.sin(step * Math.PI) * 5;
+            lift = Math.abs(Math.sin(step * Math.PI)) * mh * 0.05;
+            if (now > m.printAt) { m.printAt = now + 520; footprint(m); }
+          }
+          if (k === 2) {
+            // 吃點心：往後縮（預備）→ 往餅乾咬一口（擠壓）→ 嚼嚼回彈；每咬一口餅乾變小、掉碎屑
+            const cyc = 1200, u = (t % cyc) / cyc;
+            let lean;
+            if (u < 0.35) { lean = -6 * ease(u / 0.35); sy *= 1 + 0.04 * ease(u / 0.35); }
+            else if (u < 0.45) { const v = ease((u - 0.35) / 0.1); lean = -6 + 16 * v; sy *= 1.04 - 0.14 * v; sx *= 1 + 0.08 * v; }
+            else { const v = ease((u - 0.45) / 0.55); lean = 10 * (1 - v); sy *= 0.9 + 0.1 * v + 0.03 * Math.sin(v * Math.PI * 4) * (1 - v); sx *= 1.08 - 0.08 * v; }
+            rot = lean * m.flip;
+            const bite = Math.floor(t / cyc);
+            if (u >= 0.42 && m.lastBite !== bite) {
+              m.lastBite = bite; m.bites++;
+              const left = Math.max(0.45, 1 - m.bites * 0.06);
+              m.prop.style.transform = `scale(${left})`;
+              crumbs(m, 3);
+            }
+          }
+          if (k === 3) {
+            // 睡覺：慢慢歪倒閉眼，像呼吸一樣緩慢起伏（約 4 秒一次）
+            rot = 14 * ease(t / 900);
+            lift = 0;
+            sy *= 0.95 + 0.03 * Math.sin(t / 4000 * Math.PI * 2);
+          }
+          if (k !== 1 && now > m.fxAt) {
+            m.fxAt = now + [700, 1100, 1300, 1400][k];
+            if (k === 0) emit(m, Math.random() < 0.5 ? '♪' : '♫', 'calm');
+            if (k === 3) emit(m, 'Z', 'calm');
           }
         } else {
           const p = m.panic;
@@ -1079,10 +1227,11 @@ body.hide-names .m .name { display: none; }
       const ox = m.x + mw * (1 - sc) / 2;
       const oy = m.y + mh * (1 - sc);
       m.el.style.transform = `translate(${ox}px, ${oy}px) scale(${sc})`;
-      const z = Math.round(m.y + mh); if (z !== m.z) { m.z = z; m.el.style.zIndex = String(z); }
+      const z = Math.round(m.y + mh) + (m.relaxing ? 50000 : 0); if (z !== m.z) { m.z = z; m.el.style.zIndex = String(z); }
       m.bodyEl.style.transform =
         `translateY(${-lift}px) rotate(${rot}deg) scale(${sx * m.flip}, ${sy})`;
     }
+    updateBubbles(now);
     requestAnimationFrame(tick);
   }
 
