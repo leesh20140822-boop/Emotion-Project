@@ -180,6 +180,8 @@ body.hide-names .m .name { display: none; }
   animation: rise 1.3s ease-out forwards;
 }
 .heart.calm { color: var(--calm); }
+.heart.love { color: var(--heart); }
+.heart.think { color: var(--ink-soft); font-family: var(--font-display); font-weight: 900; }
 @keyframes rise {
   from { opacity: 1; transform: translate(0,0) scale(.6); }
   to { opacity: 0; transform: translate(var(--dx), -90px) scale(1.2); }
@@ -238,7 +240,7 @@ body.hide-names .m .name { display: none; }
 <div class="top">
   <div class="title">
     <h1>壓力小怪獸樂園</h1>
-    <p>拖曳地圖看怪獸・點怪獸會跳起來・按「陪牠放鬆」讓怪獸放鬆下來</p>
+    <p>拖曳地圖看怪獸・點一隻怪獸，陪牠放鬆一下</p>
   </div>
   <div class="count" id="count" aria-live="polite">怪獸 0 隻</div>
 </div>
@@ -252,8 +254,6 @@ body.hide-names .m .name { display: none; }
   </label>
   <button type="button" id="names" aria-pressed="false">名字</button>
   <span class="sep" aria-hidden="true"></span>
-  <button type="button" class="calm" id="relax">陪牠放鬆 ♪</button>
-  <button type="button" id="revive">重來</button>
   <span class="sep" aria-hidden="true"></span>
   <button type="button" class="host-only" id="qrBtn" hidden>QR code</button>
   <button type="button" class="primary" id="findMe" hidden>找我的怪獸</button>
@@ -294,7 +294,7 @@ body.hide-names .m .name { display: none; }
   // ---------- sample monsters (original sketch-style drawings) ----------
   const INK = '#2a2420';
   const rough = '<defs><filter id="r" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter></defs>';
-  const wrap = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 240">${rough}<g filter="url(#r)" fill="#fff" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${inner}</g></svg>`;
+  const wrap = (inner, c = INK) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 240">${rough}<g filter="url(#r)" fill="#fff" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${inner}</g></svg>`;
   const samples = [
     { name: '想太多怪', weak: '聽音樂', svg: wrap(`
       <path d="M50 225 C35 160 30 80 70 45 C100 20 140 22 165 55 C195 95 190 165 175 225 L150 210 L128 228 L108 208 L86 228 L66 208 Z"/>
@@ -327,8 +327,145 @@ body.hide-names .m .name { display: none; }
       <path d="M86 108 m-12 0 a12 12 0 1 0 24 0 a8 8 0 1 0 -16 0 a4 4 0 1 0 8 0" fill="none" stroke-width="4"/>
       <path d="M134 108 m-12 0 a12 12 0 1 0 24 0 a8 8 0 1 0 -16 0 a4 4 0 1 0 8 0" fill="none" stroke-width="4"/>
       <path d="M92 148 Q110 140 128 150" fill="none"/>
-      <path d="M95 205 L90 232 M125 205 L130 232" fill="none"/>`) }
+      <path d="M95 205 L90 232 M125 205 L130 232" fill="none"/>`) },
+    // colourful-outline samples
+    { name: '焦慮果凍怪', weak: '深呼吸', svg: ((C) => wrap(`
+      <path d="M40 200 C40 120 60 60 110 60 C160 60 180 120 180 200 Q165 215 150 200 Q135 222 120 200 Q105 222 90 200 Q75 218 60 200 Q50 212 40 200 Z"/>
+      <circle cx="88" cy="120" r="12"/><circle cx="90" cy="123" r="5" fill="${C}"/>
+      <circle cx="132" cy="120" r="12"/><circle cx="130" cy="123" r="5" fill="${C}"/>
+      <path d="M90 160 Q100 150 110 160 Q120 170 130 160" fill="none"/>
+      <path d="M175 62 Q184 80 175 88 Q166 80 175 62 Z"/>
+      <path d="M72 212 Q72 226 76 230 M148 212 Q148 226 144 230" fill="none" stroke-width="4"/>`, C))('#d6453d') },
+    { name: '社交縮縮怪', weak: '跟好朋友聊天', svg: ((C) => wrap(`
+      <ellipse cx="62" cy="88" rx="18" ry="30"/><ellipse cx="158" cy="88" rx="18" ry="30"/>
+      <ellipse cx="110" cy="148" rx="72" ry="66"/>
+      <path d="M78 126 q9 -9 18 0 M124 126 q9 -9 18 0" fill="none"/>
+      <circle cx="82" cy="155" r="17"/><circle cx="138" cy="155" r="17"/>
+      <path d="M100 182 Q110 176 120 182" fill="none"/>
+      <path d="M86 211 L81 233 M134 211 L139 233" fill="none"/>`, C))('#2f6fd0') },
+    { name: '截止日牙牙怪', weak: '列待辦清單', svg: ((C) => wrap(`
+      <rect x="40" y="50" width="140" height="150" rx="30"/>
+      <circle cx="85" cy="85" r="11"/><circle cx="87" cy="87" r="4" fill="${C}"/>
+      <circle cx="135" cy="85" r="11"/><circle cx="133" cy="87" r="4" fill="${C}"/>
+      <path d="M60 118 L160 118 L160 168 Q110 190 60 168 Z"/>
+      <path d="M60 118 L72 136 L84 118 L96 136 L108 118 L120 136 L132 118 L144 136 L156 118" fill="none" stroke-width="4"/>
+      <path d="M68 170 L78 156 L90 175 L100 158 L110 178 L120 158 L130 175 L142 156 L152 170" fill="none" stroke-width="4"/>
+      <path d="M70 200 L65 232 M150 200 L155 232" fill="none"/>`, C))('#7b4bc4') },
+    { name: '失眠觸角怪', weak: '早點睡覺', svg: ((C) => wrap(`
+      <path d="M92 74 Q82 36 70 22 M128 74 Q138 36 150 22" fill="none"/>
+      <circle cx="70" cy="20" r="8"/><circle cx="150" cy="20" r="8"/>
+      <ellipse cx="110" cy="142" rx="75" ry="70"/>
+      <path d="M74 124 L104 124 M116 124 L146 124" fill="none"/>
+      <path d="M79 124 Q89 137 99 124 M121 124 Q131 137 141 124" fill="none" stroke-width="4"/>
+      <path d="M78 146 Q89 152 100 146 M120 146 Q131 152 142 146" fill="none" stroke-width="3"/>
+      <ellipse cx="110" cy="176" rx="12" ry="15"/>
+      <path d="M86 209 L82 233 M134 209 L138 233" fill="none"/>`, C))('#2f9a5a') },
+    { name: '比較獨眼怪', weak: '寫感恩日記', svg: ((C) => wrap(`
+      <path d="M40 140 L15 118 M180 140 L205 118" fill="none"/>
+      <path d="M110 40 C170 40 190 110 185 160 C180 210 150 215 110 215 C70 215 40 210 35 160 C30 110 50 40 110 40 Z"/>
+      <circle cx="110" cy="110" r="38"/><circle cx="112" cy="116" r="15" fill="${C}"/>
+      <circle cx="106" cy="110" r="4" fill="#fff" stroke="none"/>
+      <path d="M95 172 Q110 164 125 172" fill="none"/>
+      <path d="M85 213 L80 234 M135 213 L140 234" fill="none"/>`, C))('#e07a1f') },
+    { name: '煩躁雷雲怪', weak: '洗個熱水澡', svg: ((C) => wrap(`
+      <path d="M50 172 C18 172 18 120 55 118 C55 80 100 70 115 95 C130 65 182 75 176 116 C206 120 206 172 176 172 Z"/>
+      <path d="M74 118 L96 127 M146 118 L124 127" fill="none" stroke-width="6"/>
+      <circle cx="88" cy="140" r="5" fill="${C}"/><circle cx="132" cy="140" r="5" fill="${C}"/>
+      <path d="M95 160 Q110 150 125 160" fill="none"/>
+      <path d="M108 176 L96 204 L114 202 L102 232" fill="none" stroke-width="4"/>`, C))('#1f8f99') },
+    { name: '想發呆果凍怪', weak: '發呆放空', svg: ((C) => wrap(`
+      <path d="M40 200 C40 120 60 60 110 60 C160 60 180 120 180 200 Q165 215 150 200 Q135 222 120 200 Q105 222 90 200 Q75 218 60 200 Q50 212 40 200 Z"/>
+      <circle cx="88" cy="120" r="12"/><circle cx="90" cy="123" r="5" fill="${C}"/>
+      <circle cx="132" cy="120" r="12"/><circle cx="130" cy="123" r="5" fill="${C}"/>
+      <path d="M90 160 Q100 150 110 160 Q120 170 130 160" fill="none"/>
+      <path d="M175 62 Q184 80 175 88 Q166 80 175 62 Z"/>
+      <path d="M72 212 Q72 226 76 230 M148 212 Q148 226 144 230" fill="none" stroke-width="4"/>`, C))('#f08fae') },
+    { name: '害羞縮縮怪', weak: '抱抱玩偶', svg: ((C) => wrap(`
+      <ellipse cx="62" cy="88" rx="18" ry="30"/><ellipse cx="158" cy="88" rx="18" ry="30"/>
+      <ellipse cx="110" cy="148" rx="72" ry="66"/>
+      <path d="M78 126 q9 -9 18 0 M124 126 q9 -9 18 0" fill="none"/>
+      <circle cx="82" cy="155" r="17"/><circle cx="138" cy="155" r="17"/>
+      <path d="M100 182 Q110 176 120 182" fill="none"/>
+      <path d="M86 211 L81 233 M134 211 L139 233" fill="none"/>`, C))('#7fb6ee') },
+    { name: '碎念牙牙怪', weak: '唱歌', svg: ((C) => wrap(`
+      <rect x="40" y="50" width="140" height="150" rx="30"/>
+      <circle cx="85" cy="85" r="11"/><circle cx="87" cy="87" r="4" fill="${C}"/>
+      <circle cx="135" cy="85" r="11"/><circle cx="133" cy="87" r="4" fill="${C}"/>
+      <path d="M60 118 L160 118 L160 168 Q110 190 60 168 Z"/>
+      <path d="M60 118 L72 136 L84 118 L96 136 L108 118 L120 136 L132 118 L144 136 L156 118" fill="none" stroke-width="4"/>
+      <path d="M68 170 L78 156 L90 175 L100 158 L110 178 L120 158 L130 175 L142 156 L152 170" fill="none" stroke-width="4"/>
+      <path d="M70 200 L65 232 M150 200 L155 232" fill="none"/>`, C))('#b39ae6') },
+    { name: '想睡觸角怪', weak: '喝杯熱可可', svg: ((C) => wrap(`
+      <path d="M92 74 Q82 36 70 22 M128 74 Q138 36 150 22" fill="none"/>
+      <circle cx="70" cy="20" r="8"/><circle cx="150" cy="20" r="8"/>
+      <ellipse cx="110" cy="142" rx="75" ry="70"/>
+      <path d="M74 124 L104 124 M116 124 L146 124" fill="none"/>
+      <path d="M79 124 Q89 137 99 124 M121 124 Q131 137 141 124" fill="none" stroke-width="4"/>
+      <path d="M78 146 Q89 152 100 146 M120 146 Q131 152 142 146" fill="none" stroke-width="3"/>
+      <ellipse cx="110" cy="176" rx="12" ry="15"/>
+      <path d="M86 209 L82 233 M134 209 L138 233" fill="none"/>`, C))('#6fcf97') },
+    { name: '好奇獨眼怪', weak: '看貓咪影片', svg: ((C) => wrap(`
+      <path d="M40 140 L15 118 M180 140 L205 118" fill="none"/>
+      <path d="M110 40 C170 40 190 110 185 160 C180 210 150 215 110 215 C70 215 40 210 35 160 C30 110 50 40 110 40 Z"/>
+      <circle cx="110" cy="110" r="38"/><circle cx="112" cy="116" r="15" fill="${C}"/>
+      <circle cx="106" cy="110" r="4" fill="#fff" stroke="none"/>
+      <path d="M95 172 Q110 164 125 172" fill="none"/>
+      <path d="M85 213 L80 234 M135 213 L140 234" fill="none"/>`, C))('#f2b84b') }
   ];
+
+  // ---------- quiz-built monsters: every answer adds one part ----------
+  const PARTS = {
+    // Q1 壓力來源 → 身體形狀
+    body: [
+      { tag: '書本', d: '<rect x="48" y="68" width="124" height="122" rx="20"/>' },
+      { tag: '果凍', d: '<path d="M45 190 C40 120 60 68 110 68 C160 68 180 120 175 190 Q160 202 145 190 Q128 205 110 190 Q92 205 75 190 Q60 202 45 190 Z"/>' },
+      { tag: '雲朵', d: '<path d="M50 185 C18 185 20 135 52 130 C45 90 90 70 110 95 C128 62 185 75 178 125 C210 132 205 185 172 185 Z"/>' },
+      { tag: '硬幣', d: '<circle cx="110" cy="130" r="62"/>' }
+    ],
+    // Q2 壓力怎麼來 → 身上的特徵（back = 畫在身體後面，front = 畫在身體上）
+    mark: [
+      { tag: '貼貼', front: '<g stroke-width="3"><rect x="56" y="140" width="24" height="24" rx="2" transform="rotate(-12 68 152)"/><rect x="140" y="146" width="24" height="24" rx="2" transform="rotate(10 152 158)"/><rect x="136" y="84" width="20" height="20" rx="2" transform="rotate(14 146 94)"/><path d="M61 148 l14 -3 M62 155 l12 -2.5 M144 152 l14 2.5 M144 159 l11 2" fill="none" stroke-width="2"/></g>' },
+      { tag: '刺刺', back: '<path d="M62 92 L34 70 L74 82 Z M90 74 L84 40 L104 70 Z M130 70 L140 38 L146 76 Z M158 86 L188 66 L170 98 Z M54 128 L22 124 L52 144 Z M168 128 L200 122 L170 146 Z M60 166 L32 182 L68 178 Z M160 166 L190 180 L154 180 Z"/>' },
+      { tag: '多手', back: '<path d="M54 110 L26 94 M50 136 L18 136 M56 162 L28 178 M166 110 L194 94 M170 136 L202 136 M164 162 L192 178" fill="none"/><circle cx="24" cy="93" r="5"/><circle cx="16" cy="136" r="5"/><circle cx="26" cy="179" r="5"/><circle cx="196" cy="93" r="5"/><circle cx="204" cy="136" r="5"/><circle cx="194" cy="179" r="5"/>' },
+      { tag: '斑斑', front: '<g fill="#b9b2ab" stroke="none"><circle cx="66" cy="136" r="6"/><circle cx="76" cy="168" r="7"/><circle cx="156" cy="138" r="6"/><circle cx="146" cy="170" r="8"/><circle cx="128" cy="92" r="5"/></g>' }
+    ],
+    // Q3 什麼時候出現 → 腳
+    feet: [
+      { tag: '多腳', d: '<path d="M66 188 L62 214 M84 190 L82 218 M102 191 L101 220 M120 191 L121 220 M138 190 L140 218 M156 188 L160 214" fill="none" stroke-width="4"/>' },
+      { tag: '拖尾', d: '<path d="M160 180 Q206 196 190 222 Q176 238 158 224" fill="none"/>' },
+      { tag: '高腳', d: '<path d="M90 188 L86 234 M130 188 L134 234 M86 234 L76 234 M134 234 L144 234" fill="none"/>' },
+      { tag: '飄飄', d: '<path d="M82 210 q9 -7 18 0 M120 216 q9 -7 18 0" fill="none" stroke-width="3"/>' }
+    ],
+    // Q4 壓力來的反應 → 嘴巴
+    mouth: [
+      { d: '<path d="M85 152 L135 152 M85 152 L93 167 L101 152 L109 167 L117 152 L125 167 L133 152" fill="none" stroke-width="4"/>' },
+      { d: '<path d="M86 160 Q92 152 98 160 Q104 168 110 160 Q116 152 122 160 Q128 168 134 160" fill="none"/>' },
+      { d: '<ellipse cx="110" cy="163" rx="11" ry="14"/>' },
+      { d: '<path d="M92 162 L128 156" fill="none"/><path d="M92 162 l-5 -4 M128 156 l5 -3" fill="none" stroke-width="3"/>' }
+    ],
+    // Q5 最想聽的話 → 眼睛
+    eyes: [
+      { d: (C) => `<circle cx="88" cy="116" r="11"/><circle cx="90" cy="118" r="4" fill="${C}"/><circle cx="132" cy="116" r="11"/><circle cx="130" cy="118" r="4" fill="${C}"/><path d="M76 132 Q88 140 100 132 M78 138 Q88 144 98 138 M120 132 Q132 140 144 132 M122 138 Q132 144 142 138" fill="none" stroke-width="3"/>` },
+      { d: () => '<path d="M88 116 m-12 0 a12 12 0 1 0 24 0 a8 8 0 1 0 -16 0 a4 4 0 1 0 8 0 M132 116 m-12 0 a12 12 0 1 0 24 0 a8 8 0 1 0 -16 0 a4 4 0 1 0 8 0" fill="none" stroke-width="4"/>' },
+      { d: (C) => `<path d="M74 104 L98 96 M146 104 L122 96" fill="none" stroke-width="4"/><circle cx="88" cy="118" r="15"/><circle cx="88" cy="120" r="10" fill="${C}"/><circle cx="84" cy="115" r="4" fill="#fff" stroke="none"/><circle cx="92" cy="123" r="2" fill="#fff" stroke="none"/><circle cx="132" cy="118" r="15"/><circle cx="132" cy="120" r="10" fill="${C}"/><circle cx="128" cy="115" r="4" fill="#fff" stroke="none"/><circle cx="136" cy="123" r="2" fill="#fff" stroke="none"/><path d="M80 134 Q76 146 80 154 M140 134 Q144 146 140 154" fill="none" stroke-width="3"/><path d="M80 156 Q86 166 80 170 Q74 166 80 156 Z M140 156 Q146 166 140 170 Q134 166 140 156 Z" stroke-width="3"/>` },
+
+      { d: () => '<path d="M76 116 L100 116 M120 116 L144 116" fill="none"/><path d="M80 116 Q88 125 96 116 M124 116 Q132 125 140 116" fill="none" stroke-width="4"/>' }
+    ]
+  };
+  const WEAKS = ['聽歌', '出去走走', '吃喜歡的東西', '睡一下'];
+  const OUTLINES = ['#2a2420', '#d6453d', '#2f6fd0', '#7b4bc4', '#2f9a5a', '#e07a1f', '#1f8f99', '#f08fae', '#7fb6ee', '#b39ae6', '#6fcf97', '#f2b84b'];
+  function buildMonster(a, C) {
+    const [b, m, f, mo, e] = a.map(Number);
+    const mk = PARTS.mark[m];
+    const inner = (mk.back || '') + PARTS.feet[f].d + PARTS.body[b].d + (mk.front || '') + PARTS.mouth[mo].d + PARTS.eyes[e].d(C);
+    return { name: mk.tag + PARTS.body[b].tag + '怪', svg: wrap(inner, C) };
+  }
+  const pick = (n) => Math.floor(Math.random() * n);
+  for (let i = 0; i < 8; i++) {
+    const a = [pick(4), pick(4), pick(4), pick(4), pick(4)];
+    const g = buildMonster(a, OUTLINES[pick(OUTLINES.length)]);
+    const k = pick(4); samples.push({ name: g.name, weak: WEAKS[k], svg: g.svg, panic: a[3], relaxKind: k });
+  }
 
   // ---------- helpers ----------
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -521,7 +658,47 @@ body.hide-names .m .name { display: none; }
   }
 
   // ---------- monster creation ----------
-  function makeMonster({ src, name, weak = '', sample = false, original = null, docId = null }) {
+  // ---------- personalities ----------
+  // panic (Q4)：0 發脾氣 1 坐不住 2 好累 3 想不停；relaxKind (Q6)：0 聽歌 1 走走 2 吃東西 3 睡覺
+  const PANIC_SPEED = [1.2, 1.9, 0.45, 1.1];
+  const RELAX_SPEED = [0, 0.45, 0, 0];
+  const RELAX_LINE = ['戴上耳機聽歌 ♪', '出去走走、吹吹風', '吃點喜歡的東西', '閉上眼睛睡一下'];
+  const RELAX_MS = 12000;
+  const hashNum = (t) => { let h = 7; for (const ch of String(t)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h; };
+  function relaxFromText(t) {
+    if (/歌|音樂|聽|唱/.test(t)) return 0;
+    if (/走|散步|風|逛/.test(t)) return 1;
+    if (/吃|甜|零食|喝|可可|點心/.test(t)) return 2;
+    if (/睡|覺|休息|躺|午覺/.test(t)) return 3;
+    return -1;
+  }
+  function parseWeak(w) {
+    const mm = /#([0-3])$/.exec(w || '');
+    return { text: (w || '').replace(/#[0-3]$/, ''), panic: mm ? +mm[1] : -1 };
+  }
+  function emit(m, ch, cls) {
+    const s = document.createElement('span');
+    s.className = 'heart ' + (cls || 'calm');
+    s.textContent = ch;
+    s.style.left = (m.x + m.w * (0.25 + Math.random() * 0.5)) + 'px';
+    s.style.top = (m.y + m.h * 0.15) + 'px';
+    s.style.setProperty('--dx', rand(-30, 30) + 'px');
+    world.appendChild(s);
+    setTimeout(() => s.remove(), 1400);
+  }
+  function startRelax(m) {
+    m.relaxing = true;
+    m.relaxUntil = performance.now() + RELAX_MS;
+    m.el.classList.add('relaxed');
+    m.jumpT = 0.0001;
+    bubble(m, (m.name ? m.name + '：' : '') + RELAX_LINE[m.relaxKind]);
+  }
+
+  function makeMonster({ src, name, weak = '', sample = false, original = null, docId = null, panic = -1, relaxKind = -1 }) {
+    const pw = parseWeak(weak);
+    weak = pw.text;
+    if (panic < 0) panic = pw.panic >= 0 ? pw.panic : hashNum((docId || '') + name) % 4;
+    if (relaxKind < 0) { relaxKind = relaxFromText(weak); if (relaxKind < 0) relaxKind = hashNum(name + weak + 'r') % 4; }
     const el = document.createElement('div');
     el.className = 'm';
     el.tabIndex = 0;
@@ -531,7 +708,7 @@ body.hide-names .m .name { display: none; }
     const bodyEl = el.querySelector('.body');
     img.src = src;
     el.querySelector('.name').textContent = name || '';
-    el.setAttribute('aria-label', (name || '怪獸') + '，按一下跳起來');
+    el.setAttribute('aria-label', (name || '怪獸') + '，按一下陪牠放鬆');
     world.appendChild(el);
 
     const m = {
@@ -549,6 +726,7 @@ body.hide-names .m .name { display: none; }
       pause: 0,
       flip: 1,
       gone: false, calm: 0,
+      panic, relaxKind, relaxing: false, relaxUntil: 0, ticAt: performance.now() + rand(800, 2500), fxAt: 0,
       w: 120, h: 120
     };
     const norm = Math.hypot(m.vx, m.vy) || 1; m.vx /= norm; m.vy /= norm;
@@ -557,11 +735,9 @@ body.hide-names .m .name { display: none; }
       if (ev) ev.preventDefault();
       if (ev && ev.type === 'click' && view.justDragged) return;
       if (m.gone) return;
-      m.jumpT = 0.0001;
-      hearts(m, 3, false);
       follow(m);
-      const line = [m.name, m.weak ? '喜歡：' + m.weak : ''].filter(Boolean).join('・');
-      if (line) bubble(m, line);
+      if (!m.relaxing) startRelax(m);
+      else bubble(m, '好舒服～再陪我一下');
     };
     el.addEventListener('click', poke);
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') poke(e); });
@@ -574,7 +750,7 @@ body.hide-names .m .name { display: none; }
   function addSamples() {
     samples.forEach(s => {
       const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s.svg);
-      const m = makeMonster({ src, name: s.name, weak: s.weak, sample: true });
+      const m = makeMonster({ src, name: s.name, weak: s.weak, sample: true, panic: s.panic, relaxKind: s.relaxKind });
       const im = new Image();
       im.onload = () => {
         const cv = document.createElement('canvas'); cv.width = 330; cv.height = 360;
@@ -679,7 +855,7 @@ body.hide-names .m .name { display: none; }
   function update() {
     const real = monsters.filter(m => !m.sample);
     const list = real.length ? real : monsters;
-    const calm = list.filter(m => m.calm >= 1).length;
+    const calm = 0;
     countEl.innerHTML = (real.length ? `怪獸 ${real.length} 隻` : `範例怪獸 ${monsters.length} 隻`) + (calm ? `・已放鬆 <b>${calm}</b>` : '');
   }
 
@@ -827,14 +1003,26 @@ body.hide-names .m .name { display: none; }
       m.scale += (m.targetScale - m.scale) * Math.min(1, dt * 6);
       if (m.gone && m.scale < 0.05) continue;
 
+      if (m.relaxing && now > m.relaxUntil) {
+        m.relaxing = false; m.el.classList.remove('relaxed');
+        m.wiggleT = 0.0001; bubble(m, '又開始緊張了…');
+      }
+      m.calm += ((m.relaxing ? 1 : 0) - m.calm) * Math.min(1, dt * 2.5);
       const moving = now > m.pause;
+      if (!m.relaxing && m.panic === 3) {
+        // 想不停：一直繞圈圈
+        const a = Math.atan2(m.vy / 0.7, m.vx) + dt * 1.8;
+        m.vx = Math.cos(a); m.vy = Math.sin(a) * 0.7;
+        m.nextTurn = now + 1000;
+      }
       if (now > m.nextTurn) {
-        if (Math.random() < 0.25) { m.pause = now + rand(800, 2000); }
+        const pauseP = m.relaxing ? 0 : m.panic === 2 ? 0.6 : m.panic === 1 ? 0.05 : 0.25;
+        if (Math.random() < pauseP) { m.pause = now + (m.panic === 2 ? rand(1800, 3500) : rand(800, 2000)); }
         const ang = Math.atan2(m.vy, m.vx) + rand(-1.4, 1.4);
         m.vx = Math.cos(ang); m.vy = Math.sin(ang) * 0.7;
         m.nextTurn = now + rand(2000, 5000);
       }
-      const sp = (reduced ? m.speed * 0.4 : m.speed) * (1 - 0.65 * m.calm);
+      const sp = (reduced ? m.speed * 0.4 : m.speed) * (m.relaxing ? RELAX_SPEED[m.relaxKind] : PANIC_SPEED[m.panic]);
       if (moving) { m.x += m.vx * sp * dt; m.y += m.vy * sp * dt; }
 
       const mw = m.w, mh = m.h;
@@ -846,13 +1034,32 @@ body.hide-names .m .name { display: none; }
       avoidPond(m);
       if (Math.abs(m.vx) > 0.15) m.flip = m.vx < 0 ? -1 : 1;
 
-      m.phase += dt * m.bobRate * (moving ? 1 : 0.5) * (1 - 0.45 * m.calm);
-      if (m.calm >= 1 && Math.random() < dt * 0.08) hearts(m, 1, true);
+      const bobK = m.relaxing ? 0.5 : m.panic === 1 ? 1.8 : m.panic === 2 ? 0.5 : 1;
+      m.phase += dt * m.bobRate * (moving ? 1 : 0.5) * bobK;
       const bob = reduced ? 0 : Math.abs(Math.sin(m.phase));
       let sx = 1 + (reduced ? 0 : (1 - bob) * 0.06);
       let sy = 1 - (reduced ? 0 : (1 - bob) * 0.06);
       let lift = moving ? bob * mh * 0.06 : bob * mh * 0.02;
-      let rot = reduced ? 0 : Math.sin(m.phase * 0.5) * 6 * m.calm;
+      let rot = 0;
+      if (!reduced) {
+        if (m.relaxing) {
+          const k = m.relaxKind;
+          if (k === 0) rot = Math.sin(now / 280) * 11;                     // 聽歌：左右搖擺
+          if (k === 1) rot = Math.sin(now / 400) * 4;                      // 走走：慢慢晃
+          if (k === 2) { sy *= 1 - 0.07 * Math.abs(Math.sin(now / 140)); } // 吃東西：嚼嚼
+          if (k === 3) { rot = 16 * m.calm; lift = 0; sy *= 0.94; }        // 睡覺：歪頭睡著
+          if (now > m.fxAt) {
+            m.fxAt = now + [700, 1100, 800, 1300][k];
+            emit(m, [['♪', '♫'][Math.random() < 0.5 ? 0 : 1], '🍃', '♥', 'Z'][k], k === 2 ? 'love' : 'calm');
+          }
+        } else {
+          const p = m.panic;
+          if (p === 0 && now > m.ticAt) { m.ticAt = now + rand(1200, 2600); m.jumpT = 0.0001; m.wiggleT = 0.0001; } // 發脾氣：跺腳亂跳
+          if (p === 1) rot = Math.sin(now / 35) * 3;                                                                    // 坐不住：一直抖
+          if (p === 2) { sy *= 0.94; rot = -5; }                                                                        // 好累：垂頭喪氣
+          if (p === 3 && now > m.fxAt) { m.fxAt = now + rand(1500, 2600); emit(m, '?', 'think'); }                      // 想不停：冒問號
+        }
+      }
 
       if (m.jumpT > 0) {
         m.jumpT += dt / 0.6;
@@ -898,9 +1105,7 @@ body.hide-names .m .name { display: none; }
     namesBtn.setAttribute('aria-pressed', String(on));
     document.body.classList.toggle('hide-names', !on);
   });
-  document.getElementById('relax').addEventListener('click', relax);
   document.getElementById('fit').addEventListener('click', resetView);
-  document.getElementById('revive').addEventListener('click', revive);
   document.getElementById('clear').addEventListener('click', clearAll);
   document.getElementById('full').addEventListener('click', async () => {
     try {
@@ -910,7 +1115,6 @@ body.hide-names .m .name { display: none; }
   });
   document.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT')) return;
-    if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey) relax();
   });
 
   // drag & drop
