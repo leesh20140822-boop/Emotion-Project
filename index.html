@@ -187,7 +187,8 @@ body.hide-names .m .name { display: none; }
 }
 .m.relaxed .prop { opacity: 1; }
 .m .prop.k0 { left: 50%; top: -14%; transform: translateX(-50%); }   /* 🎧 on the head */
-.m .prop.k2 { left: 76%; top: 34%; transform-origin: 50% 100%; }     /* 🧋 held at the side */
+.m .prop.k2 { left: 70%; top: 22%; transform-origin: 50% 100%; }     /* bubble-tea cup held at the side */
+.m .prop svg { display: block; width: 100%; height: auto; overflow: visible; }
 .m .prop.k3 { left: 70%; top: -26%; }                                /* 💤 above the head */
 .crumb {
   position: absolute; z-index: 99998; pointer-events: none; width: 6px; height: 6px; border-radius: 2px;
@@ -689,7 +690,19 @@ body.hide-names .m .name { display: none; }
   const PANIC_SPEED = [1.2, 1.9, 0.45, 1.1];
   const RELAX_SPEED = [0, 0.45, 0, 0];
   const RELAX_LINE = ['在聽歌 ♪', '去散步了', '在喝珍奶', '睡著了'];
-  const RELAX_PROP = ['', '', '🧋', '💤'];
+  const RELAX_PROP = ['', '', '', '💤'];
+  // a drawn bubble-tea cup (same hand-drawn look as the monsters); #tea is the drink level
+  const TEA_SVG = `<svg viewBox="0 0 60 92" aria-hidden="true">
+    <defs><clipPath id="cupClip"><path d="M10 30 L50 30 L45 88 L15 88 Z"/></clipPath></defs>
+    <path d="M38 2 L32 34" stroke="#2a2420" stroke-width="4" stroke-linecap="round"/>
+    <path d="M38 2 L32 34" stroke="#e0795f" stroke-width="2" stroke-linecap="round"/>
+    <g clip-path="url(#cupClip)">
+      <rect class="tea" x="0" y="34" width="60" height="60" fill="#d9a46b"/>
+      <g fill="#3a2e28"><circle cx="20" cy="82" r="3.6"/><circle cx="29" cy="84" r="3.6"/><circle cx="38" cy="82" r="3.6"/><circle cx="25" cy="76" r="3.6"/><circle cx="34" cy="77" r="3.6"/></g>
+    </g>
+    <path d="M10 30 L50 30 L45 88 L15 88 Z" fill="none" stroke="#2a2420" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M6 30 Q30 14 54 30 Z" fill="#fff" stroke="#2a2420" stroke-width="3.5" stroke-linejoin="round"/>
+  </svg>`;
   const RELAX_MS = 12000;
   const hashNum = (t) => { let h = 7; for (const ch of String(t)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h; };
   function relaxFromText(t) {
@@ -719,9 +732,16 @@ body.hide-names .m .name { display: none; }
     m.relaxUntil = m.relaxStart + RELAX_MS;
     m.bites = 0; m.lastBite = -1; m.printAt = 0;
     m.prop.className = 'prop k' + m.relaxKind;
-    m.prop.textContent = RELAX_PROP[m.relaxKind];
-    m.prop.style.fontSize = Math.round(m.w * [0, 0, 0.45, 0.34][m.relaxKind]) + 'px';
-    if (m.relaxKind === 2) m.prop.style.transform = 'scale(1)';
+    if (m.relaxKind === 2) {
+      m.prop.innerHTML = TEA_SVG;
+      m.prop.style.width = Math.round(m.w * 0.42) + 'px';
+      m.prop.style.fontSize = '';
+      m.tea = m.prop.querySelector('.tea');
+    } else {
+      m.prop.textContent = RELAX_PROP[m.relaxKind];
+      m.prop.style.width = '';
+      m.prop.style.fontSize = Math.round(m.w * 0.34) + 'px';
+    }
     m.el.classList.add('relaxed');
     m.jumpT = 0.0001;
     bubble(m, (m.name || '怪獸') + RELAX_LINE[m.relaxKind]);
@@ -1117,7 +1137,7 @@ body.hide-names .m .name { display: none; }
       if (m.relaxing && now > m.relaxUntil) {
         m.relaxing = false; m.el.classList.remove('relaxed');
         m.wiggleT = 0.0001; bubble(m, '又開始緊張了…');
-        setTimeout(() => { if (!m.relaxing) { m.prop.style.transform = ''; } }, 450);
+        setTimeout(() => { if (!m.relaxing && m.tea) m.tea.setAttribute('y', '34'); }, 450);
       }
       m.calm += ((m.relaxing ? 1 : 0) - m.calm) * Math.min(1, dt * 2.5);
       const moving = now > m.pause;
@@ -1180,8 +1200,9 @@ body.hide-names .m .name { display: none; }
             const bite = Math.floor(t / cyc);
             if (u >= 0.42 && m.lastBite !== bite) {
               m.lastBite = bite; m.bites++;
-              const left = Math.max(0.55, 1 - m.bites * 0.05);
-              m.prop.style.transform = `scale(${left})`;
+              // the drink level drops a bit with every sip
+              if (m.tea) m.tea.setAttribute('y', String(Math.min(80, 34 + m.bites * 4.6)));
+              emit(m, '咕嚕', 'think');
             }
           }
           if (k === 3) {
