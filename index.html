@@ -187,7 +187,7 @@ body.hide-names .m .name { display: none; }
 }
 .m.relaxed .prop { opacity: 1; }
 .m .prop.k0 { left: 50%; top: -14%; transform: translateX(-50%); }   /* 🎧 on the head */
-.m .prop.k2 { left: 78%; top: 38%; transform-origin: 30% 70%; }      /* 🍪 held at the side */
+.m .prop.k2 { left: 76%; top: 34%; transform-origin: 50% 100%; }     /* 🧋 held at the side */
 .m .prop.k3 { left: 70%; top: -26%; }                                /* 💤 above the head */
 .crumb {
   position: absolute; z-index: 99998; pointer-events: none; width: 6px; height: 6px; border-radius: 2px;
@@ -688,8 +688,8 @@ body.hide-names .m .name { display: none; }
   // panic (Q4)：0 發脾氣 1 坐不住 2 好累 3 想不停；relaxKind (Q6)：0 聽歌 1 走走 2 吃東西 3 睡覺
   const PANIC_SPEED = [1.2, 1.9, 0.45, 1.1];
   const RELAX_SPEED = [0, 0.45, 0, 0];
-  const RELAX_LINE = ['聽歌中 ♪', '散步中', '吃點心中', '睡一下 zZ'];
-  const RELAX_PROP = ['🎧', '', '🍪', '💤'];
+  const RELAX_LINE = ['在聽歌 ♪', '去散步了', '在喝珍奶', '睡著了'];
+  const RELAX_PROP = ['', '', '🧋', '💤'];
   const RELAX_MS = 12000;
   const hashNum = (t) => { let h = 7; for (const ch of String(t)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h; };
   function relaxFromText(t) {
@@ -720,11 +720,11 @@ body.hide-names .m .name { display: none; }
     m.bites = 0; m.lastBite = -1; m.printAt = 0;
     m.prop.className = 'prop k' + m.relaxKind;
     m.prop.textContent = RELAX_PROP[m.relaxKind];
-    m.prop.style.fontSize = Math.round(m.w * [0.42, 0, 0.42, 0.34][m.relaxKind]) + 'px';
+    m.prop.style.fontSize = Math.round(m.w * [0, 0, 0.45, 0.34][m.relaxKind]) + 'px';
     if (m.relaxKind === 2) m.prop.style.transform = 'scale(1)';
     m.el.classList.add('relaxed');
     m.jumpT = 0.0001;
-    bubble(m, (m.name ? m.name + ' ' : '') + RELAX_LINE[m.relaxKind]);
+    bubble(m, (m.name || '怪獸') + RELAX_LINE[m.relaxKind]);
   }
 
   function makeMonster({ src, name, weak = '', sample = false, original = null, docId = null, panic = -1, relaxKind = -1 }) {
@@ -771,7 +771,7 @@ body.hide-names .m .name { display: none; }
       if (m.gone) return;
       follow(m);
       if (!m.relaxing) startRelax(m);
-      else bubble(m, '好舒服～再陪我一下');
+      else bubble(m, (m.name || '怪獸') + RELAX_LINE[m.relaxKind]);
     };
     el.addEventListener('click', poke);
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') poke(e); });
@@ -845,7 +845,7 @@ body.hide-names .m .name { display: none; }
   // one bubble per monster, drawn in a fixed screen layer and re-placed every frame
   const bubbleLayer = document.getElementById('bubbles');
   const bubbles = new Map();
-  const BUBBLE_MS = 2800;
+  const BUBBLE_MS = 1600;
   function bubble(m, text) {
     let b = bubbles.get(m);
     if (!b) {
@@ -1159,12 +1159,8 @@ body.hide-names .m .name { display: none; }
           const t = now - (m.relaxStart || now);
           const ease = (u) => u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u);          // slow in, slow out
           if (k === 0) {
-            // 聽歌：跟著拍子左右搖，每一拍輕輕往下點頭（擠壓），再彈回來
-            const beat = t / 600;
-            rot = Math.sin(beat * Math.PI) * 9;
-            const hit = 1 - Math.min(1, (beat % 1) / 0.35);
-            sy *= 1 - 0.06 * hit; sx *= 1 + 0.04 * hit;
-            lift = (1 - hit) * mh * 0.03;
+            // 聽歌：輕輕左右搖，音符一直冒出來
+            rot = Math.sin(t / 700 * Math.PI) * 6;
           }
           if (k === 1) {
             // 散步：一步一步慢慢走，左右換腳，留下腳印
@@ -1174,7 +1170,7 @@ body.hide-names .m .name { display: none; }
             if (now > m.printAt) { m.printAt = now + 520; footprint(m); }
           }
           if (k === 2) {
-            // 吃點心：往後縮（預備）→ 往餅乾咬一口（擠壓）→ 嚼嚼回彈；每咬一口餅乾變小、掉碎屑
+            // 喝珍奶：往後縮（預備）→ 湊過去吸一口（擠壓）→ 回彈；每吸一口珍奶變少
             const cyc = 1200, u = (t % cyc) / cyc;
             let lean;
             if (u < 0.35) { lean = -6 * ease(u / 0.35); sy *= 1 + 0.04 * ease(u / 0.35); }
@@ -1184,9 +1180,8 @@ body.hide-names .m .name { display: none; }
             const bite = Math.floor(t / cyc);
             if (u >= 0.42 && m.lastBite !== bite) {
               m.lastBite = bite; m.bites++;
-              const left = Math.max(0.45, 1 - m.bites * 0.06);
+              const left = Math.max(0.55, 1 - m.bites * 0.05);
               m.prop.style.transform = `scale(${left})`;
-              crumbs(m, 3);
             }
           }
           if (k === 3) {
@@ -1196,8 +1191,8 @@ body.hide-names .m .name { display: none; }
             sy *= 0.95 + 0.03 * Math.sin(t / 4000 * Math.PI * 2);
           }
           if (k !== 1 && now > m.fxAt) {
-            m.fxAt = now + [700, 1100, 1300, 1400][k];
-            if (k === 0) emit(m, Math.random() < 0.5 ? '♪' : '♫', 'calm');
+            m.fxAt = now + [320, 1100, 1300, 1400][k];
+            if (k === 0) emit(m, ['♪', '♫', '♬'][Math.floor(Math.random() * 3)], 'calm');
             if (k === 3) emit(m, 'Z', 'calm');
           }
         } else {
