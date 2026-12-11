@@ -170,13 +170,6 @@ a.again { text-decoration: none; display: inline-block; }
     <label class="field" for="name">幫怪獸取名字
       <input type="text" id="name" maxlength="16" placeholder="例如：想太多怪" autocomplete="off">
     </label>
-    <fieldset class="chips" id="panicSet">
-      <legend>壓力來的時候，你通常會怎樣？</legend>
-      <button type="button" data-v="0">好煩，想發脾氣</button>
-      <button type="button" data-v="1">心跳變快、坐不住</button>
-      <button type="button" data-v="2">好累，只想躺平</button>
-      <button type="button" data-v="3">腦袋停不下來，一直想</button>
-    </fieldset>
     <fieldset class="chips" id="relaxSet">
       <legend>有 10 分鐘可以放空，你最想做什麼？（怪獸的弱點）</legend>
       <button type="button" data-v="0">聽歌</button>
@@ -416,7 +409,7 @@ $('back').addEventListener('click', () => {
 });
 
 // ---------- personality chips ----------
-const choice = { panic: -1, relax: -1 };
+const choice = { relax: -1 };
 const WEAK_TEXT = ['聽歌', '出去走走', '吃喜歡的東西', '睡一下'];
 function chips(id, key) {
   const btns = [...$(id).querySelectorAll('button')];
@@ -426,7 +419,6 @@ function chips(id, key) {
   }));
   return () => { choice[key] = -1; btns.forEach(x => x.setAttribute('aria-pressed', 'false')); };
 }
-const resetPanic = chips('panicSet', 'panic');
 const resetRelax = chips('relaxSet', 'relax');
 
 // ---------- firebase ----------
@@ -451,8 +443,7 @@ send.addEventListener('click', async () => {
       room,
       img: result,
       name: $('name').value.trim().slice(0, 16),
-      // 弱點文字後面加上 #反應編號，大螢幕用它決定怪獸的動作
-      weak: (choice.relax >= 0 ? WEAK_TEXT[choice.relax] : '') + (choice.panic >= 0 ? '#' + choice.panic : ''),
+      weak: choice.relax >= 0 ? WEAK_TEXT[choice.relax] : '',
       createdAt: Date.now()
     });
     try {
@@ -476,7 +467,7 @@ send.addEventListener('click', async () => {
 
 $('again').addEventListener('click', () => {
   ctx.clearRect(0, 0, CW, CH); history.length = 0; drawn = false; result = '';
-  $('name').value = ''; resetPanic(); resetRelax();
+  $('name').value = ''; resetRelax();
   $('done').hidden = true; $('form').hidden = false;
   send.disabled = !configured; $('back').disabled = false;
   $('infoStep').querySelector('h1').innerHTML = '<small>2/2</small>怪獸的個性';
