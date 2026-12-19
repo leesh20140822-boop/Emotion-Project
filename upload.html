@@ -7,15 +7,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <style>
-/* Layout: two steps. Step 1 = full-screen drawing (top bar, board filling the middle, tools at the bottom).
-   Step 2 = scrolling column with a preview, name and personality, then send. Same sketchbook look as the big screen. */
+/* Step 1 = full-screen drawing: top bar, board, one tool bar (tool / brush / color), next button.
+   Brush and color settings open as small sheets above the tool bar so the screen stays clean.
+   Step 2 = name + personality, then send. */
 :root {
   --paper: #fbf3e4;
   --ink: #3a2e28;
   --ink-soft: #7a6a5e;
   --accent: #f4c542;
-  --accent-ink: #3a2e28;
-  --chip: #ffffff;
   --line: #3a2e28;
   --font-display: "Zen Maru Gothic", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
   --font-body: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
@@ -31,26 +30,28 @@ body {
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 16px;
+  -webkit-tap-highlight-color: transparent;
 }
 button { font: inherit; color: var(--ink); cursor: pointer; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-/* ---------- step 1: full-screen drawing ---------- */
+/* ---------- step 1 ---------- */
 body.drawing { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; }
 #drawStep {
   position: fixed; inset: 0;
-  display: flex; flex-direction: column; gap: 8px;
-  padding: calc(8px + env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+  display: flex; flex-direction: column; gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
   max-width: 560px; margin: 0 auto;
 }
-.topbar { display: flex; align-items: center; gap: 8px; }
+.topbar { display: flex; align-items: center; gap: 6px; }
 .topbar h1 { margin: 0; flex: 1; min-width: 0; font-family: var(--font-display); font-weight: 900; font-size: 20px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar h1 small { font-size: 13px; color: var(--ink-soft); font-weight: 700; margin-right: 4px; }
-.pill {
-  background: var(--paper); border: 2px solid var(--line); border-radius: 999px;
-  padding: 5px 12px; font-size: 14px; min-height: 34px; white-space: nowrap;
+.icon {
+  width: 38px; height: 38px; border-radius: 50%; padding: 0;
+  background: var(--paper); border: 2px solid var(--line);
+  display: grid; place-items: center; font-size: 17px; line-height: 1;
 }
-.pill[aria-pressed="true"] { background: var(--accent); font-weight: 700; }
+.icon:disabled { opacity: .35; }
 #boardWrap { flex: 1; min-height: 0; display: grid; place-items: center; }
 .board {
   position: relative;
@@ -65,26 +66,72 @@ body.drawing { position: fixed; inset: 0; overflow: hidden; overscroll-behavior:
   color: #b0a294; font-family: var(--font-display); font-weight: 700; font-size: 18px; pointer-events: none; padding: 20px;
 }
 .board .empty small { font-family: var(--font-body); font-weight: 400; font-size: 14px; }
-.colors { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; }
-.colors::-webkit-scrollbar { display: none; }
-.colors button {
-  flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%; border: 2.5px solid var(--line); padding: 0;
+
+/* tool bar */
+.tools { position: relative; display: flex; align-items: center; gap: 8px; }
+.seg {
+  display: flex; flex: 1; min-width: 0;
+  background: var(--paper); border: 2px solid var(--line); border-radius: 14px; padding: 3px; gap: 3px;
 }
-.colors button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
-.colors .eraser { background: #fff; font-size: 15px; line-height: 1; }
-.toolrow { display: flex; align-items: center; gap: 6px; }
-.steady { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
-.steady input { flex: 1; min-width: 40px; accent-color: var(--accent); }
+.seg button {
+  flex: 1; min-width: 0; border: 0; background: transparent; border-radius: 10px;
+  padding: 6px 2px; display: grid; justify-items: center; gap: 1px; font-size: 12px; color: var(--ink-soft);
+}
+.seg button span { font-size: 19px; line-height: 1.1; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--ink); font-weight: 700; }
+.chipbtn {
+  flex: 0 0 auto; width: 50px; height: 50px; border-radius: 14px; padding: 0;
+  background: var(--paper); border: 2px solid var(--line); display: grid; place-items: center;
+}
+.chipbtn[aria-expanded="true"] { background: var(--accent); }
+#sizeDot { display: block; border-radius: 50%; background: var(--ink); }
+#colorBtn .swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); }
+
+/* sheets (pop up above the tool bar) */
+.sheet {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); z-index: 5;
+  background: #fff; border: 2.5px solid var(--line); border-radius: 18px; box-shadow: 3px 3px 0 var(--line);
+  padding: 14px; display: grid; gap: 12px;
+}
+.sheet h2 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: space-between; }
+.sheet h2 button { border: 0; background: none; font-size: 20px; padding: 0 4px; color: var(--ink-soft); }
+.row { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink-soft); }
+.row input[type=range] { flex: 1; accent-color: var(--accent); }
+.row output { min-width: 3em; text-align: right; color: var(--ink); font-weight: 700; }
+.sizePreview { height: 46px; display: grid; place-items: center; background: var(--paper); border-radius: 12px; }
+.sizePreview i { display: block; border-radius: 50%; background: var(--ink); }
+
+/* color picker */
+.sv { position: relative; height: 150px; border-radius: 12px; overflow: hidden; touch-action: none; border: 2px solid var(--line); }
+.sv canvas, .hue canvas { width: 100%; height: 100%; display: block; }
+.knob {
+  position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+  border: 3px solid #fff; box-shadow: 0 0 0 1.5px var(--line), 0 1px 3px rgba(0,0,0,.3); pointer-events: none;
+}
+.hue { position: relative; height: 26px; border-radius: 13px; overflow: hidden; touch-action: none; border: 2px solid var(--line); }
+.hue .knob { top: 50%; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatches button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); padding: 0; }
+.swatches button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
+.label { font-size: 12px; color: var(--ink-soft); margin: 0 0 -4px; }
+
 .next {
   font-family: var(--font-display); font-weight: 900; font-size: 18px;
-  background: var(--accent); color: var(--accent-ink);
+  background: var(--accent); color: var(--ink);
   border: 2.5px solid var(--line); border-radius: 14px; padding: 10px 14px;
   box-shadow: 3px 3px 0 var(--line); width: 100%;
 }
 .next:disabled { opacity: .45; cursor: not-allowed; }
 .next:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--line); }
 
-/* ---------- step 2: name + personality ---------- */
+.toast {
+  position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top, 0px)); transform: translateX(-50%);
+  background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 14px;
+  z-index: 20; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .2s;
+}
+.toast.show { opacity: 1; }
+
+/* ---------- step 2 ---------- */
 main {
   max-width: 480px; margin: 0 auto;
   padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(28px + env(safe-area-inset-bottom, 0px));
@@ -95,13 +142,10 @@ main {
 main h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: 26px; line-height: 1.2; }
 main h1 small { display: block; font-size: 14px; color: var(--ink-soft); font-weight: 700; }
 .card {
-  background: var(--chip); border: 2.5px solid var(--line); border-radius: 20px;
+  background: #fff; border: 2.5px solid var(--line); border-radius: 20px;
   box-shadow: 4px 4px 0 var(--line); padding: 16px; display: grid; gap: 14px;
 }
-.preview {
-  display: grid; place-items: center; min-height: 140px; border-radius: 14px;
-  background: #e9cfa6;
-}
+.preview { display: grid; place-items: center; min-height: 140px; border-radius: 14px; background: #e9cfa6; }
 .preview img { max-width: 70%; max-height: 220px; display: block; margin: 10px; }
 .back { justify-self: start; }
 label.field { display: grid; gap: 6px; font-family: var(--font-display); font-weight: 700; }
@@ -112,10 +156,7 @@ label.field input[type=text] {
 }
 fieldset.chips { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 fieldset.chips legend { font-family: var(--font-display); font-weight: 700; margin-bottom: 8px; padding: 0; }
-fieldset.chips button {
-  font-size: 15px; background: var(--paper);
-  border: 2px solid var(--line); border-radius: 999px; padding: 8px 14px;
-}
+fieldset.chips button { font-size: 15px; background: var(--paper); border: 2px solid var(--line); border-radius: 999px; padding: 8px 14px; }
 fieldset.chips button[aria-pressed="true"] { background: var(--accent); font-weight: 700; }
 .msg { font-size: 14px; color: var(--ink-soft); text-align: center; margin: 0; }
 .msg.err { color: #c0392b; font-weight: 700; }
@@ -136,30 +177,50 @@ a.again { text-decoration: none; display: inline-block; }
 <section id="drawStep" aria-label="第一步：畫怪獸">
   <div class="topbar">
     <h1><small>1/2</small>畫出你的壓力小怪獸</h1>
-    <button type="button" class="pill" id="undo" aria-label="復原">↶ 復原</button>
-    <button type="button" class="pill" id="wipe">清空</button>
+    <button type="button" class="icon" id="undo" aria-label="復原" disabled>↶</button>
+    <button type="button" class="icon" id="wipe" aria-label="清空">🗑</button>
   </div>
+
   <div id="boardWrap">
     <div class="board" id="board">
       <canvas id="paint" aria-label="畫布，用手指畫怪獸"></canvas>
       <canvas id="guide" aria-hidden="true"></canvas>
-      <div class="empty" id="empty">用手指在這裡畫 ✏️<small>照著測驗結果畫；外框線要接起來，<br>裡面送出時會自動變白色</small></div>
+      <div class="empty" id="empty">用手指在這裡畫 ✏️<small>外框線要接起來，<br>才能用 🪣 填色</small></div>
     </div>
   </div>
-  <div class="colors" id="colors" role="group" aria-label="顏色"></div>
-  <div class="toolrow">
-    <span role="group" aria-label="筆的粗細" id="sizes" style="display:flex;gap:6px">
-      <button type="button" class="pill" data-s="6">細</button>
-      <button type="button" class="pill" data-s="12" aria-pressed="true">中</button>
-      <button type="button" class="pill" data-s="24">粗</button>
-    </span>
-    <label class="steady">防抖
-      <input type="range" id="steady" min="0" max="4" step="1" value="0" aria-label="防抖強度">
-      <span id="steadyText">關</span>
-    </label>
+
+  <div class="tools">
+    <div class="seg" role="group" aria-label="工具" id="modes">
+      <button type="button" data-m="pen" aria-pressed="true"><span>✏️</span>畫筆</button>
+      <button type="button" data-m="fill" aria-pressed="false"><span>🪣</span>填色</button>
+      <button type="button" data-m="erase" aria-pressed="false"><span>🧽</span>橡皮擦</button>
+    </div>
+    <button type="button" class="chipbtn" id="sizeBtn" aria-label="筆刷設定" aria-expanded="false"><i id="sizeDot"></i></button>
+    <button type="button" class="chipbtn" id="colorBtn" aria-label="選顏色" aria-expanded="false"><i class="swatch" id="colorSwatch"></i></button>
+
+    <!-- brush sheet -->
+    <div class="sheet" id="sizeSheet" hidden>
+      <h2>筆刷 <button type="button" data-close aria-label="關閉">×</button></h2>
+      <div class="sizePreview"><i id="sizePreview"></i></div>
+      <label class="row">粗細 <input type="range" id="size" min="2" max="40" value="12"><output id="sizeText">12</output></label>
+      <label class="row">防抖 <input type="range" id="steady" min="0" max="4" step="1" value="0"><output id="steadyText">關</output></label>
+    </div>
+
+    <!-- color sheet -->
+    <div class="sheet" id="colorSheet" hidden>
+      <h2>顏色 <button type="button" data-close aria-label="關閉">×</button></h2>
+      <div class="sv" id="sv"><canvas id="svCanvas" width="300" height="150"></canvas><i class="knob" id="svKnob"></i></div>
+      <div class="hue" id="hue"><canvas id="hueCanvas" width="300" height="26"></canvas><i class="knob" id="hueKnob"></i></div>
+      <p class="label">常用</p>
+      <div class="swatches" id="presets"></div>
+      <p class="label" id="recentLabel" hidden>最近用過</p>
+      <div class="swatches" id="recent"></div>
+    </div>
   </div>
+
   <button type="button" class="next" id="next" disabled>畫好了，下一步 →</button>
 </section>
+<div class="toast" id="toast" role="status"></div>
 
 <!-- step 2 -->
 <main id="infoStep" hidden>
@@ -199,14 +260,19 @@ const send = $('send'), msg = $('msg'), next = $('next');
 const room = (new URLSearchParams(location.search).get('room') || 'CLASS').toUpperCase().slice(0, 12);
 $('viewMap').href = 'index.html?room=' + encodeURIComponent(room);
 function setMsg(t, err) { msg.textContent = t; msg.className = 'msg' + (err ? ' err' : ''); }
+let toastTimer = 0;
+function toast(t) {
+  const el = $('toast'); el.textContent = t; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
 
-// ---------- board size: pick a canvas shape that fills the phone screen, then keep it ----------
+// ---------- board size ----------
 const wrap = $('boardWrap'), board = $('board');
 const paint = $('paint'), guide = $('guide');
 let CW = 720, CH = 720;
 {
   const r = wrap.getBoundingClientRect();
-  const aspect = Math.min(1.8, Math.max(1, (r.height || 1) / Math.max(1, r.width)));  // tall phones get a tall canvas
+  const aspect = Math.min(1.8, Math.max(1, (r.height || 1) / Math.max(1, r.width)));
   CH = Math.round(CW * aspect);
 }
 paint.width = guide.width = CW; paint.height = guide.height = CH;
@@ -224,33 +290,134 @@ const ctx = paint.getContext('2d', { willReadFrequently: true });
 const gctx = guide.getContext('2d');
 ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
-const COLORS = ['#2a2420', '#d6453d', '#f08fae', '#e07a1f', '#f2b84b', '#2f9a5a', '#1f8f99', '#2f6fd0', '#7b4bc4', '#8a5a3c'];
-const STEADY = [0, 14, 26, 40, 58];     // lazy-brush radius in canvas px
+// ---------- tool state ----------
+const PRESETS = ['#2a2420', '#ffffff', '#d6453d', '#f08fae', '#e07a1f', '#f2b84b', '#2f9a5a', '#1f8f99', '#2f6fd0', '#7b4bc4', '#8a5a3c', '#9a9a9a'];
+const STEADY = [0, 14, 26, 40, 58];
 const STEADY_TEXT = ['關', '弱', '中', '強', '超強'];
-const tool = { color: COLORS[0], size: 12, erase: false, steady: STEADY[0] };
+const tool = { mode: 'pen', color: PRESETS[0], size: 12, steady: 0 };
 let drawn = false;
 
-const colorBox = $('colors');
-const colorBtns = [];
-COLORS.forEach((c, i) => {
-  const b = document.createElement('button');
-  b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', '顏色 ' + (i + 1));
-  b.setAttribute('aria-pressed', String(i === 0));
-  b.addEventListener('click', () => { tool.color = c; tool.erase = false; colorBtns.forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
-  colorBox.appendChild(b); colorBtns.push(b);
-});
-const er = document.createElement('button');
-er.type = 'button'; er.className = 'eraser'; er.textContent = '🧽'; er.setAttribute('aria-label', '橡皮擦'); er.setAttribute('aria-pressed', 'false');
-er.addEventListener('click', () => { tool.erase = true; colorBtns.forEach(x => x.setAttribute('aria-pressed', String(x === er))); });
-colorBox.appendChild(er); colorBtns.push(er);
+// modes
+const modeBtns = [...$('modes').querySelectorAll('button')];
+modeBtns.forEach(b => b.addEventListener('click', () => {
+  tool.mode = b.dataset.m;
+  modeBtns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  closeSheets();
+}));
 
-const sizeBtns = [...$('sizes').querySelectorAll('button[data-s]')];
-sizeBtns.forEach(b => b.addEventListener('click', () => { tool.size = +b.dataset.s; sizeBtns.forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
+// sheets
+const sheets = { sizeBtn: $('sizeSheet'), colorBtn: $('colorSheet') };
+function closeSheets() {
+  for (const [btn, sh] of Object.entries(sheets)) { sh.hidden = true; $(btn).setAttribute('aria-expanded', 'false'); }
+}
+for (const [btn, sh] of Object.entries(sheets)) {
+  $(btn).addEventListener('click', () => {
+    const open = sh.hidden;
+    closeSheets();
+    if (open) { sh.hidden = false; $(btn).setAttribute('aria-expanded', 'true'); if (sh === sheets.colorBtn) drawPicker(); }
+  });
+  sh.querySelector('[data-close]').addEventListener('click', closeSheets);
+}
+
+// brush size + steady
+function refreshSize() {
+  const d = Math.max(4, Math.min(30, tool.size));
+  $('sizeDot').style.width = $('sizeDot').style.height = d + 'px';
+  $('sizeDot').style.background = tool.color;
+  const p = $('sizePreview');
+  const s = tool.size * (board.clientWidth / CW || 0.5);
+  p.style.width = p.style.height = Math.max(2, s) + 'px';
+  p.style.background = tool.color;
+  $('sizeText').textContent = tool.size;
+}
+$('size').addEventListener('input', (e) => { tool.size = +e.target.value; refreshSize(); });
 $('steady').addEventListener('input', (e) => { const v = +e.target.value; tool.steady = STEADY[v]; $('steadyText').textContent = STEADY_TEXT[v]; });
 
-// undo history (snapshots before each stroke)
+// ---------- color picker (hue bar + saturation/brightness square) ----------
+const hsv = { h: 0, s: 0, v: 0.16 };
+function hsvToHex(h, s, v) {
+  const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return '#' + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+}
+function hexToRgb(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function hexToHsv(hex) {
+  const [r, g, b] = hexToRgb(hex).map(x => x / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: (h * 60 + 360) % 360, s: mx ? d / mx : 0, v: mx };
+}
+const svC = $('svCanvas'), hueC = $('hueCanvas');
+{
+  const hx = hueC.getContext('2d');
+  const g = hx.createLinearGradient(0, 0, hueC.width, 0);
+  for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `hsl(${i * 60},100%,50%)`);
+  hx.fillStyle = g; hx.fillRect(0, 0, hueC.width, hueC.height);
+}
+function drawPicker() {
+  const sx = svC.getContext('2d'), w = svC.width, h = svC.height;
+  sx.fillStyle = `hsl(${hsv.h},100%,50%)`; sx.fillRect(0, 0, w, h);
+  let g = sx.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  sx.fillStyle = g; sx.fillRect(0, 0, w, h);
+  g = sx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000');
+  sx.fillStyle = g; sx.fillRect(0, 0, w, h);
+  const k = $('svKnob'); k.style.left = (hsv.s * 100) + '%'; k.style.top = ((1 - hsv.v) * 100) + '%'; k.style.background = tool.color;
+  const hk = $('hueKnob'); hk.style.left = (hsv.h / 360 * 100) + '%'; hk.style.background = `hsl(${hsv.h},100%,50%)`;
+}
+function setColor(hex, fromPicker) {
+  tool.color = hex;
+  if (!fromPicker) Object.assign(hsv, hexToHsv(hex));
+  if (tool.mode === 'erase') { tool.mode = 'pen'; modeBtns.forEach(x => x.setAttribute('aria-pressed', String(x.dataset.m === 'pen'))); }
+  $('colorSwatch').style.background = hex;
+  [...document.querySelectorAll('.swatches button')].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === hex)));
+  refreshSize();
+  if (!sheets.colorBtn.hidden) drawPicker();
+}
+function dragArea(el, onMove, onEnd) {
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); el.setPointerCapture(e.pointerId);
+    const go = (ev) => { const r = el.getBoundingClientRect(); onMove(Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height))); };
+    go(e);
+    const mv = (ev) => go(ev);
+    const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); onEnd && onEnd(); };
+    el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  });
+}
+dragArea($('sv'), (x, y) => { hsv.s = x; hsv.v = 1 - y; setColor(hsvToHex(hsv.h, hsv.s, hsv.v), true); }, rememberColor);
+dragArea($('hue'), (x) => {
+  hsv.h = x * 359.9;
+  if (hsv.s < 0.05 || hsv.v < 0.05) { hsv.s = 0.85; hsv.v = 0.9; }   // grey/black picked: jump to a visible color
+  setColor(hsvToHex(hsv.h, hsv.s, hsv.v), true);
+}, rememberColor);
+
+function swatch(c) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.style.background = c; b.dataset.c = c; b.setAttribute('aria-label', '顏色 ' + c);
+  b.setAttribute('aria-pressed', String(c === tool.color));
+  b.addEventListener('click', () => setColor(c));
+  return b;
+}
+PRESETS.forEach(c => $('presets').appendChild(swatch(c)));
+let recent = [];
+try { recent = JSON.parse(localStorage.getItem('monster-recent-colors') || '[]'); } catch (e) {}
+function renderRecent() {
+  const box = $('recent'); box.innerHTML = '';
+  recent.forEach(c => box.appendChild(swatch(c)));
+  $('recentLabel').hidden = !recent.length;
+}
+function rememberColor() {
+  const c = tool.color;
+  if (PRESETS.includes(c)) return;
+  recent = [c, ...recent.filter(x => x !== c)].slice(0, 8);
+  try { localStorage.setItem('monster-recent-colors', JSON.stringify(recent)); } catch (e) {}
+  renderRecent();
+}
+renderRecent();
+setColor(PRESETS[0]);
+
+// ---------- undo ----------
 const history = [];
-function pushHistory() { history.push(ctx.getImageData(0, 0, CW, CH)); if (history.length > 12) history.shift(); }
+function pushHistory() { history.push(ctx.getImageData(0, 0, CW, CH)); if (history.length > 15) history.shift(); $('undo').disabled = false; }
 function refreshState() { $('empty').hidden = drawn; next.disabled = !drawn; }
 function hasInk() {
   const d = ctx.getImageData(0, 0, CW, CH).data;
@@ -260,6 +427,7 @@ function hasInk() {
 $('undo').addEventListener('click', () => {
   const snap = history.pop(); if (!snap) return;
   ctx.putImageData(snap, 0, 0);
+  $('undo').disabled = !history.length;
   drawn = hasInk(); refreshState();
 });
 $('wipe').addEventListener('click', () => {
@@ -268,16 +436,65 @@ $('wipe').addEventListener('click', () => {
   ctx.clearRect(0, 0, CW, CH); drawn = false; refreshState();
 });
 
-// lazy brush: the pen tip trails the finger on a "string"; it only moves once the string is pulled tight
+// ---------- paint bucket ----------
+function bucket(px, py) {
+  const x0 = Math.floor(px), y0 = Math.floor(py);
+  if (x0 < 0 || y0 < 0 || x0 >= CW || y0 >= CH) return;
+  const w = CW, h = CH, n = w * h;
+  const img = ctx.getImageData(0, 0, w, h), d = img.data;
+  const k0 = y0 * w + x0, i0 = k0 * 4;
+  const [fr, fg, fb] = hexToRgb(tool.color);
+  const empty = d[i0 + 3] < 128;          // tapped on blank paper vs. on an already-colored area
+  const tr = d[i0], tg = d[i0 + 1], tb = d[i0 + 2];
+  if (!empty && Math.abs(tr - fr) + Math.abs(tg - fg) + Math.abs(tb - fb) < 6) return;
+  const TOL = 90;
+  const match = empty
+    ? (i) => d[i + 3] < 128
+    : (i) => d[i + 3] >= 128 && Math.abs(d[i] - tr) + Math.abs(d[i + 1] - tg) + Math.abs(d[i + 2] - tb) < TOL;
+  const mask = new Uint8Array(n), stack = new Int32Array(n);
+  let sp = 0, leaked = false;
+  mask[k0] = 1; stack[sp++] = k0;
+  while (sp) {
+    const k = stack[--sp], x = k % w, y = (k - x) / w;
+    if (x === 0 || y === 0 || x === w - 1 || y === h - 1) leaked = true;
+    const nb = [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, y > 0 ? k - w : -1, y < h - 1 ? k + w : -1];
+    for (const q of nb) if (q >= 0 && !mask[q] && match(q * 4)) { mask[q] = 1; stack[sp++] = q; }
+  }
+  if (empty && leaked) { toast('外框沒有接起來，顏色會漏出去喔！'); return; }
+  pushHistory();
+  // grow 1px so the fill slides under the soft edge of the outline (no white gap)
+  const grow = new Uint8Array(mask);
+  for (let k = 0; k < n; k++) if (mask[k]) {
+    const x = k % w;
+    if (x > 0) grow[k - 1] = 1; if (x < w - 1) grow[k + 1] = 1;
+    if (k >= w) grow[k - w] = 1; if (k < n - w) grow[k + w] = 1;
+  }
+  for (let k = 0; k < n; k++) {
+    if (!grow[k]) continue;
+    const i = k * 4;
+    if (mask[k] && !empty) { d[i] = fr; d[i + 1] = fg; d[i + 2] = fb; d[i + 3] = 255; continue; }
+    if (!mask[k] && !empty) continue;
+    const a = d[i + 3] / 255;              // existing pixel drawn over the fill color
+    d[i] = Math.round(d[i] * a + fr * (1 - a));
+    d[i + 1] = Math.round(d[i + 1] * a + fg * (1 - a));
+    d[i + 2] = Math.round(d[i + 2] * a + fb * (1 - a));
+    d[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  drawn = true; refreshState();
+}
+
+// ---------- drawing (lazy brush) ----------
 let active = null;
 const toCanvas = (e) => {
   const r = paint.getBoundingClientRect();
   return { x: (e.clientX - r.left) * CW / r.width, y: (e.clientY - r.top) * CH / r.height };
 };
+const lineW = () => tool.mode === 'erase' ? tool.size * 2 : tool.size;
 function strokeStyle() {
-  ctx.globalCompositeOperation = tool.erase ? 'destination-out' : 'source-over';
+  ctx.globalCompositeOperation = tool.mode === 'erase' ? 'destination-out' : 'source-over';
   ctx.strokeStyle = ctx.fillStyle = tool.color;
-  ctx.lineWidth = tool.erase ? tool.size * 2 : tool.size;
+  ctx.lineWidth = lineW();
 }
 function drawGuide(p, b) {
   gctx.clearRect(0, 0, CW, CH);
@@ -285,14 +502,16 @@ function drawGuide(p, b) {
   gctx.strokeStyle = 'rgba(58,46,40,.25)'; gctx.lineWidth = 2;
   gctx.beginPath(); gctx.arc(p.x, p.y, tool.steady, 0, Math.PI * 2); gctx.stroke();
   gctx.beginPath(); gctx.moveTo(p.x, p.y); gctx.lineTo(b.x, b.y); gctx.stroke();
-  gctx.fillStyle = tool.erase ? '#999' : tool.color;
-  gctx.beginPath(); gctx.arc(b.x, b.y, Math.max(3, (tool.erase ? tool.size * 2 : tool.size) / 2), 0, Math.PI * 2); gctx.fill();
+  gctx.fillStyle = tool.mode === 'erase' ? '#999' : tool.color;
+  gctx.beginPath(); gctx.arc(b.x, b.y, Math.max(3, lineW() / 2), 0, Math.PI * 2); gctx.fill();
 }
 paint.addEventListener('pointerdown', (e) => {
   if (active) return;
   e.preventDefault();
-  paint.setPointerCapture(e.pointerId);
+  closeSheets();
   const p = toCanvas(e);
+  if (tool.mode === 'fill') { bucket(p.x, p.y); return; }
+  paint.setPointerCapture(e.pointerId);
   pushHistory();
   strokeStyle();
   active = { id: e.pointerId, brush: { ...p }, last: { ...p }, moved: false };
@@ -305,10 +524,10 @@ paint.addEventListener('pointermove', (e) => {
   let p = null;
   for (const ev of (evs.length ? evs : [e])) {
     p = toCanvas(ev);
-    const dx = p.x - active.brush.x, dy = p.y - active.brush.y, d = Math.hypot(dx, dy);
+    const dx = p.x - active.brush.x, dy = p.y - active.brush.y, dd = Math.hypot(dx, dy);
     const R = tool.steady;
-    if (d <= R) continue;
-    const k = (d - R) / d;
+    if (dd <= R) continue;
+    const k = (dd - R) / dd;
     const nb = { x: active.brush.x + dx * k, y: active.brush.y + dy * k };
     const mid = { x: (active.brush.x + nb.x) / 2, y: (active.brush.y + nb.y) / 2 };
     ctx.beginPath();
@@ -324,18 +543,18 @@ function endStroke(e) {
   if (active.moved) {
     ctx.beginPath(); ctx.moveTo(active.last.x, active.last.y); ctx.lineTo(active.brush.x, active.brush.y); ctx.stroke();
   } else {
-    ctx.beginPath(); ctx.arc(active.brush.x, active.brush.y, ctx.lineWidth / 2, 0, Math.PI * 2); ctx.fill();   // a tap makes a dot
+    ctx.beginPath(); ctx.arc(active.brush.x, active.brush.y, ctx.lineWidth / 2, 0, Math.PI * 2); ctx.fill();
   }
   ctx.globalCompositeOperation = 'source-over';
+  const wasErase = tool.mode === 'erase';
   active = null;
   drawGuide(null);
-  drawn = tool.erase ? hasInk() : true;
+  drawn = wasErase ? hasInk() : true;
   refreshState();
 }
 paint.addEventListener('pointerup', endStroke);
 paint.addEventListener('pointercancel', endStroke);
-// stop the page from scrolling / zooming while drawing (iOS)
-$('drawStep').addEventListener('touchmove', (e) => { if (e.target.closest('.colors, input')) return; e.preventDefault(); }, { passive: false });
+$('drawStep').addEventListener('touchmove', (e) => { if (e.target.closest('input')) return; e.preventDefault(); }, { passive: false });
 
 // ---------- export: fill enclosed areas white, crop, add sticker border ----------
 const sticker = (src) => {
@@ -352,7 +571,6 @@ function exportMonster(maxSide) {
   const w = CW, h = CH, n = w * h;
   const img = ctx.getImageData(0, 0, w, h);
   const d = img.data;
-  // flood the empty area from the edges; whatever empty area is left is "inside" the monster → white
   const outside = new Uint8Array(n), stack = new Int32Array(n);
   let sp = 0;
   const push = (k) => { if (!outside[k] && d[k * 4 + 3] < 40) { outside[k] = 1; stack[sp++] = k; } };
@@ -367,7 +585,7 @@ function exportMonster(maxSide) {
   for (let k = 0; k < n; k++) {
     const i = k * 4;
     if (!outside[k] && d[i + 3] < 255) {
-      const a = d[i + 3] / 255;   // composite over white so soft edges inside stay clean
+      const a = d[i + 3] / 255;
       d[i] = Math.round(d[i] * a + 255 * (1 - a));
       d[i + 1] = Math.round(d[i + 1] * a + 255 * (1 - a));
       d[i + 2] = Math.round(d[i + 2] * a + 255 * (1 - a));
@@ -393,6 +611,7 @@ function exportMonster(maxSide) {
 // ---------- step switching ----------
 let result = '';
 next.addEventListener('click', () => {
+  closeSheets(); $('toast').classList.remove('show');
   let size = 380;
   result = exportMonster(size);
   while (result.length > 700000 && size > 160) { size -= 60; result = exportMonster(size); }
@@ -420,6 +639,17 @@ function chips(id, key) {
   return () => { choice[key] = -1; btns.forEach(x => x.setAttribute('aria-pressed', 'false')); };
 }
 const resetRelax = chips('relaxSet', 'relax');
+
+$('again').addEventListener('click', () => {
+  ctx.clearRect(0, 0, CW, CH); history.length = 0; $('undo').disabled = true; drawn = false; result = '';
+  $('name').value = ''; resetRelax();
+  $('done').hidden = true; $('form').hidden = false;
+  send.disabled = !configured; $('back').disabled = false;
+  $('infoStep').querySelector('h1').innerHTML = '<small>2/2</small>怪獸的個性';
+  $('infoStep').hidden = true; $('drawStep').hidden = false;
+  document.body.classList.add('drawing');
+  fitBoard(); refreshState();
+});
 
 // ---------- firebase ----------
 const configured = !!(firebaseConfig && firebaseConfig.apiKey && !String(firebaseConfig.apiKey).includes('貼上'));
@@ -463,17 +693,6 @@ send.addEventListener('click', async () => {
       : code.includes('unavailable') ? '（連不上，請檢查網路）' : '';
     setMsg('送出失敗：' + code + hint, true);
   }
-});
-
-$('again').addEventListener('click', () => {
-  ctx.clearRect(0, 0, CW, CH); history.length = 0; drawn = false; result = '';
-  $('name').value = ''; resetRelax();
-  $('done').hidden = true; $('form').hidden = false;
-  send.disabled = !configured; $('back').disabled = false;
-  $('infoStep').querySelector('h1').innerHTML = '<small>2/2</small>怪獸的個性';
-  $('infoStep').hidden = true; $('drawStep').hidden = false;
-  document.body.classList.add('drawing');
-  fitBoard(); refreshState();
 });
 </script>
 </body>
