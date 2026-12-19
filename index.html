@@ -282,6 +282,8 @@ body.hide-names .m .name { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .heart, .crumb, .print { animation-duration: .01s; }
 }
+/* full-screen show mode: only the park and the monsters */
+body.clean .top, body.clean .bar, body.clean .qr-chip { display: none !important; }
 </style>
 
 <div id="stage" aria-label="怪獸活動區"><div id="world"><canvas id="map" aria-hidden="true"></canvas></div></div>
@@ -1862,6 +1864,15 @@ body.hide-names .m .name { display: none; }
       else await document.documentElement.requestFullscreen();
     } catch (e) { toast('這個環境不能全螢幕，可以按 F11'); }
   });
+  // full screen = clean show mode: hide the title card, count, toolbar and QR chip; Esc leaves
+  const onFull = () => {
+    const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    document.body.classList.toggle('clean', on);
+    if (on) toast('按 Esc 離開全螢幕');
+    setTimeout(() => dispatchEvent(new Event('resize')), 60);
+  };
+  document.addEventListener('fullscreenchange', onFull);
+  document.addEventListener('webkitfullscreenchange', onFull);
   document.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT')) return;
   });

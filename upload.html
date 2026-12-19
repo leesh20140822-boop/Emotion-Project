@@ -255,10 +255,10 @@ a.again { text-decoration: none; display: inline-block; }
     <div class="preview"><img id="previewImg" alt="你畫的怪獸"></div>
     <button type="button" class="again back" id="back">← 回去改畫</button>
     <label class="field" for="name">幫怪獸取名字
-      <input type="text" id="name" maxlength="16" placeholder="例如：想太多怪" autocomplete="off">
+      <input type="text" id="name" maxlength="16" placeholder="例如：感同身獸" autocomplete="off">
     </label>
     <fieldset class="chips" id="relaxSet">
-      <legend>有 10 分鐘可以放空，你最想做什麼？（怪獸的弱點）</legend>
+      <legend>有 10 分鐘可以放空，你最想做什麼？</legend>
       <button type="button" data-v="0">聽歌</button>
       <button type="button" data-v="1">出去走走</button>
       <button type="button" data-v="2">吃喜歡的東西</button>
@@ -708,9 +708,14 @@ function chips(id, key) {
 }
 const resetRelax = chips('relaxSet', 'relax');
 
+// ---------- pun name examples (random each time) ----------
+const PUN_NAMES = ['感同身獸', '逆來順獸', '獸寵若驚', '獸益良多', '享獸人生', '獸人歡迎', '好好享獸'];
+function randomPun() { $('name').placeholder = '例如：' + PUN_NAMES[Math.floor(Math.random() * PUN_NAMES.length)]; }
+randomPun();
+
 $('again').addEventListener('click', () => {
   ctx.clearRect(0, 0, CW, CH); history.length = 0; $('undo').disabled = true; drawn = false; result = '';
-  $('name').value = ''; resetRelax();
+  $('name').value = ''; resetRelax(); randomPun();
   $('done').hidden = true; $('form').hidden = false;
   send.disabled = !configured; $('back').disabled = false;
   $('infoStep').querySelector('h1').innerHTML = '<small>2/2</small>怪獸的個性';
