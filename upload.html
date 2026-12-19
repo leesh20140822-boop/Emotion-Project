@@ -535,16 +535,29 @@ function drawGuide(p, b) {
   gctx.fillStyle = tool.mode === 'erase' ? '#999' : tool.color;
   gctx.beginPath(); gctx.arc(b.x, b.y, Math.max(3, lineW() / 2), 0, Math.PI * 2); gctx.fill();
 }
+// Apple Pencil: the pen always wins. Once a pen is used, finger / palm touches on the board are ignored
+// (palm rejection), and a palm stroke that started first is cancelled when the pen comes down.
+let penSeen = false;
 paint.addEventListener('pointerdown', (e) => {
-  if (active) return;
   e.preventDefault();
+  const isPen = e.pointerType === 'pen';
+  if (isPen && !penSeen) { penSeen = true; toast('偵測到觸控筆：手掌碰到不會畫'); }
+  if (!isPen && penSeen && e.pointerType === 'touch') return;
+  if (active) {
+    if (isPen && !active.pen) {                // palm got there first: undo its stroke, let the pen draw
+      const snap = history.pop(); if (snap) ctx.putImageData(snap, 0, 0);
+      $('undo').disabled = !history.length;
+      ctx.globalCompositeOperation = 'source-over';
+      active = null; drawn = hasInk(); refreshState();
+    } else return;
+  }
   closeSheets();
   const p = toCanvas(e);
   if (tool.mode === 'fill') { bucket(p.x, p.y); return; }
-  paint.setPointerCapture(e.pointerId);
+  try { paint.setPointerCapture(e.pointerId); } catch (err) {}
   pushHistory();
   strokeStyle();
-  active = { id: e.pointerId, brush: { ...p }, last: { ...p }, moved: false };
+  active = { id: e.pointerId, pen: isPen, brush: { ...p }, last: { ...p }, moved: false };
   drawGuide(p, active.brush);
 });
 paint.addEventListener('pointermove', (e) => {
