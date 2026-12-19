@@ -32,7 +32,7 @@ body {
   font-size: 16px;
   -webkit-tap-highlight-color: transparent;
 }
-button { font: inherit; color: var(--ink); cursor: pointer; }
+button { font: inherit; color: var(--ink); cursor: pointer; touch-action: manipulation; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* ---------- step 1 ---------- */
@@ -98,12 +98,20 @@ body.drawing { position: fixed; inset: 0; overflow: hidden; overscroll-behavior:
 .seg button span { font-size: 19px; line-height: 1.1; }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--ink); font-weight: 700; }
 .chipbtn {
-  flex: 0 0 auto; width: 50px; height: 50px; border-radius: 14px; padding: 0;
-  background: var(--paper); border: 2px solid var(--line); display: grid; place-items: center;
+  flex: 0 0 auto; width: 58px; align-self: stretch; border-radius: 14px; padding: 4px 0 3px;
+  background: var(--paper); border: 2px solid var(--line);
+  display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; gap: 1px;
+  font-size: 12px; color: var(--ink-soft);
 }
-.chipbtn[aria-expanded="true"] { background: var(--accent); }
+.chipbtn b { font-weight: 400; }
+.chipbtn[aria-expanded="true"] { background: var(--accent); color: var(--ink); }
+.chipbtn[aria-expanded="true"] b { font-weight: 700; }
+/* brush: a dark dot showing the line width inside a dashed "nib" box */
+.sizeIcon { width: 26px; height: 26px; border: 1.5px dashed var(--ink-soft); border-radius: 7px; display: grid; place-items: center; }
 #sizeDot { display: block; border-radius: 50%; background: var(--ink); }
-#colorBtn .swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); }
+/* color: current color inside a rainbow ring */
+.colorIcon { width: 28px; height: 28px; border-radius: 50%; padding: 3px; background: conic-gradient(#e94b4b, #f2b84b, #e9e04b, #4bc46f, #4ba8e9, #7b4bc4, #e94bb0, #e94b4b); }
+#colorBtn .swatch { display: block; width: 100%; height: 100%; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); }
 
 /* sheets (pop up above the tool bar) */
 .sheet {
@@ -213,8 +221,8 @@ a.again { text-decoration: none; display: inline-block; }
       <button type="button" data-m="fill" aria-pressed="false"><span>🪣</span>填色</button>
       <button type="button" data-m="erase" aria-pressed="false"><span>🧽</span>橡皮擦</button>
     </div>
-    <button type="button" class="chipbtn" id="sizeBtn" aria-label="筆刷設定" aria-expanded="false"><i id="sizeDot"></i></button>
-    <button type="button" class="chipbtn" id="colorBtn" aria-label="選顏色" aria-expanded="false"><i class="swatch" id="colorSwatch"></i></button>
+    <button type="button" class="chipbtn" id="sizeBtn" aria-label="筆刷粗細" aria-expanded="false"><span class="sizeIcon"><i id="sizeDot"></i></span><b>粗細</b></button>
+    <button type="button" class="chipbtn" id="colorBtn" aria-label="選顏色" aria-expanded="false"><span class="colorIcon"><i class="swatch" id="colorSwatch"></i></span><b>顏色</b></button>
 
     <!-- brush sheet -->
     <div class="sheet" id="sizeSheet" hidden>
@@ -350,9 +358,8 @@ for (const [btn, sh] of Object.entries(sheets)) {
 
 // brush size + steady
 function refreshSize() {
-  const d = Math.max(4, Math.min(30, tool.size));
+  const d = Math.round(3 + (tool.size - 2) / 38 * 17);      // 3–20px inside the brush icon
   $('sizeDot').style.width = $('sizeDot').style.height = d + 'px';
-  $('sizeDot').style.background = tool.color;
   const p = $('sizePreview');
   const s = tool.size * U * (board.clientWidth / CW || 0.5);
   p.style.width = p.style.height = Math.max(2, s) + 'px';
@@ -597,7 +604,25 @@ function endStroke(e) {
 }
 paint.addEventListener('pointerup', endStroke);
 paint.addEventListener('pointercancel', endStroke);
-$('drawStep').addEventListener('touchmove', (e) => { if (e.target.closest('input')) return; e.preventDefault(); }, { passive: false });
+// stop page scroll / zoom only where you drag (board, color square, hue bar). Blocking touchmove on buttons
+// cancels their click on iPad, and an Apple Pencil tap almost always moves a pixel or two.
+$('drawStep').addEventListener('touchmove', (e) => { if (e.target.closest('#board, #sv, #hue')) e.preventDefault(); }, { passive: false });
+
+// Apple Pencil safety net: if a pen tap on a button didn't produce a click, click it ourselves.
+{
+  let penBtn = null, clicked = false, sx = 0, sy = 0;
+  document.addEventListener('pointerdown', (e) => {
+    penBtn = e.pointerType === 'pen' ? e.target.closest('button, a') : null;
+    clicked = false; sx = e.clientX; sy = e.clientY;
+  }, true);
+  document.addEventListener('click', () => { clicked = true; }, true);
+  document.addEventListener('pointerup', (e) => {
+    const b = penBtn; penBtn = null;
+    if (!b || e.pointerType !== 'pen' || b.disabled) return;
+    if (Math.hypot(e.clientX - sx, e.clientY - sy) > 16 || e.target.closest('button, a') !== b) return;
+    setTimeout(() => { if (!clicked) b.click(); }, 80);
+  }, true);
+}
 
 // ---------- export: fill enclosed areas white, crop, add sticker border ----------
 const sticker = (src) => {
